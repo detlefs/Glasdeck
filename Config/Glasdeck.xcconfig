@@ -1,0 +1,28 @@
+// Shared build settings. Signing is personal: put DEVELOPMENT_TEAM into Config/Local.xcconfig,
+// which is ignored by Git. Without a team the app is signed ad hoc, and macOS asks for its
+// permissions again after every build.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"
+
+PRODUCT_NAME = Glasdeck
+PRODUCT_BUNDLE_IDENTIFIER = de.feltedred.glasdeck
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = macosx
+MACOSX_DEPLOYMENT_TARGET = 26.0
+ARCHS = arm64
+SWIFT_VERSION = 6.0
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+ALWAYS_SEARCH_USER_PATHS = NO
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_APP_SANDBOX = NO
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_LSUIElement = YES
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.utilities
+INFOPLIST_KEY_NSHumanReadableCopyright = MIT License, © 2026 Detlef Schneider
+SWIFT_EMIT_LOC_STRINGS = YES
+LOCALIZATION_PREFERS_STRING_CATALOGS = YES

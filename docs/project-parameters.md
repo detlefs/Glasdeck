@@ -169,7 +169,7 @@ Status: decided
 - [x] long press on the page switcher opens the settings on the main display (decided)
 - [ ] long press as a second action of a key (later)
 
-Limit of the hardware: three open source drivers report that the Xeneon Edge delivers only one finger on macOS, although its descriptor announces more. Whether its input mode can be switched is tested in milestone 2. Until then every function must also be reachable with one finger.
+Limit of the hardware: the Xeneon Edge delivers only one finger on macOS, also after switching its input mode (tested on 2026-12-26). Every function must therefore be reachable with one finger; multi-finger gestures only help on other panels.
 
 Touch driver:
 

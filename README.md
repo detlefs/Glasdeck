@@ -4,7 +4,28 @@ Turn any secondary touch monitor (e.g. a 12.3" 1920×720 bar or a Corsair Xeneon
 grid-based info widgets and Stream Deck style action keys, spread over several pages. The dashboards are
 configured in a separate settings window on the main display. Native macOS app in Swift and SwiftUI for macOS 26 and later.
 
-Status: design phase. See [docs/architecture.md](docs/architecture.md) and the project decisions in [docs/project-parameters.md](docs/project-parameters.md).
+Status: early development. Display detection, the dashboard window with clocks in Liquid Glass, and touch work; widgets cannot be edited yet. See [docs/architecture.md](docs/architecture.md) and the project decisions in [docs/project-parameters.md](docs/project-parameters.md).
+
+## Build
+
+Needs macOS 26 on Apple Silicon and Xcode 26 or later.
+
+```sh
+echo 'CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM = <your team ID>' > Config/Local.xcconfig   # optional, keeps permissions across builds
+xcodebuild -project Glasdeck.xcodeproj -scheme Glasdeck -configuration Release -derivedDataPath build build
+open build/Build/Products/Release/Glasdeck.app
+```
+
+Glasdeck lives in the menu bar. It asks for **Input Monitoring** to read the touch panel. Hold the page dots on the dashboard to open the settings.
+
+Tests:
+
+```sh
+swift test --package-path Packages/GlasdeckKit
+# simulated fingers in the real dashboard window; needs a debug build and a connected touch display
+build/Build/Products/Debug/Glasdeck.app/Contents/MacOS/Glasdeck --selftest
+```
 
 ## Prototypes
 
@@ -26,4 +47,4 @@ To try both with live transfer, run `python3 -m http.server -d prototype` and op
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Adapted code of other projects: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

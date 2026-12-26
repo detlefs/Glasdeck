@@ -93,7 +93,7 @@ macOS has no support for external touch screens: the digitizer acts as an absolu
 
 | Project (all MIT) | Language | Reads | Delivers | Use for this project |
 |---|---|---|---|---|
-| [EdgeCompanion](https://github.com/Seol-JY/xeneon-edge-companion) by Seol-JY (code read in the [Dimnikol92 fork](https://github.com/Dimnikol92/xeneon-edge-companion)) | Swift | one finger, seizes every touch interface separately on its own thread | directly into its own window, the pointer does not move | **Basis:** `TouchHIDDevice`, `PanelEventSink`, `GestureEngine` |
+| [EdgeCompanion](https://github.com/Seol-JY/xeneon-edge-companion) by Seol-JY (code read in the [Dimnikol92 fork](https://github.com/Dimnikol92/xeneon-edge-companion)) | Swift | one finger, seizes every touch interface separately on its own thread | directly into its own window, the pointer does not move | **Basis:** opening the interfaces, delivery into the own window |
 | [Fremkit](https://github.com/fdussert/fremkit) | Swift | one finger | system-wide mouse events, moves the pointer | permission handling (`TouchAccessGate`), lost-touch timeout, tests |
 | [Dashledge](https://github.com/dgruhin-hrizn/dashledge) | Rust | every finger by HID collection, uses the first; ranges from the descriptor | into its own window | approach for other panels and rotation |
 | [EdgeDeck](https://github.com/arxcruz/edgedeck) | Swift | one finger | own window and system-wide | `touch-probe` for milestone 2 |
@@ -103,17 +103,18 @@ How it works:
 
 1. Each interface of the touch controller is opened and seized with `IOHIDDeviceOpen` (`kIOHIDOptionsTypeSeizeDevice`), so that the mouse pointer does not jump. This needs the **Input Monitoring** permission.
 2. The Xeneon Edge sends its data as report 7 of the mouse interface (`buttons, x, y`; X 0–16383, Y 0–9599).
-3. A gesture engine turns the reports into tap, long press, swipe and scroll.
-4. Taps and swipes go to the dashboard window as `NSEvent`s inside the app. The system pointer stays where it is.
-5. If the permission is missing or another program holds the panel (Fremkit, Dashledge, iCUE), the app says so and tries again. The dashboard stays usable with the mouse.
+3. The positions of the fingers inside a report are read from the HID report descriptor, not hard-coded, so other panels work the same way.
+4. The first finger goes to the dashboard window as mouse events inside the app. SwiftUI recognizes tap, long press and swipe itself, so finger and mouse behave the same and no gesture engine is needed. The system pointer stays where it is.
+5. A finger that disappears without being lifted (no report for 1 s, panel unplugged) never counts as a tap.
+6. If the permission is missing or another program holds the panel (Fremkit, Dashledge, iCUE), the app says so and tries again. The dashboard stays usable with the mouse.
 
-**Several fingers:** three of these projects report that the multitouch interface of the Xeneon Edge stays silent on macOS, although its descriptor announces several fingers. `touch-probe` can set the input mode (feature report `0x21`) to multi-input; whether the panel then reports several fingers is tested in milestone 2. The touch layer passes on a list of contacts from the start, so widgets can offer multi-finger gestures where the panel delivers them. Every function must also work with one finger.
+**Several fingers:** the Xeneon Edge delivers one finger on macOS. Tested on 2026-12-26 with real fingers: the app sets the input mode (feature report `0x21`) to multi-input, the panel accepts the command, but still sends only report 7 of the mouse interface; the multitouch interface stays silent. Taps land about 15 points (2 mm) from their target. The touch layer nevertheless passes on a list of contacts, so widgets can offer multi-finger gestures on panels that deliver them. Every function must also work with one finger.
 
 **Long press on the page switcher** opens the settings window on the main display.
 
-Adopted code keeps its copyright notice; the projects are listed in `THIRD_PARTY_NOTICES.md` as soon as the first file is taken over.
+Adopted code keeps its copyright notice; the projects are listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
-Every touch device gets a **calibration** (offset, scale, rotation, swapped axes) stored with the display profile. Other panels are read through their descriptor instead of fixed values. Real panels report slightly off, and the pairing of device and display is confirmed by "touch the target".
+Every touch device gets a **calibration** (offset, scale, rotation, swapped axes) stored with the display profile (milestone 6). Real panels report slightly off, and the pairing of device and display is confirmed by "touch the target".
 
 ### 3.3 Widgets
 
@@ -227,7 +228,8 @@ Reduced transparency and increased contrast in the system settings are respected
 
 ```
 Glasdeck.xcodeproj
-App/               app entry point, dashboard window, settings window, menu bar item
+App/               app entry point, dashboard window, settings window, menu bar item, touch controller
+Config/            build settings; Local.xcconfig with the signing team is not in Git
 Packages/GlasdeckKit/   Swift package without UI: grid, profile, data bus, providers, actions, touch bridge, with tests
 Widgets/           built-in widgets (SwiftUI)
 sdk/widget/        glasdeck bridge script, base CSS, template and example for web widgets
@@ -237,8 +239,8 @@ docs/
 
 ## 5. Milestones
 
-1. **Walking skeleton** – Xcode project, display detection with physical size, dashboard window on the chosen display, static grid, clock widget with Liquid Glass.
-2. **Touch** – adopt the EdgeCompanion code, tap, swipe and long press in the dashboard, test of the multi-input mode with `touch-probe`. Early, because the project depends on it.
+1. **Walking skeleton** (done) – Xcode project, display detection with physical size, dashboard window on the chosen display, static grid, clock widget with Liquid Glass.
+2. **Touch** (done) – adopt the EdgeCompanion code, tap, swipe and long press in the dashboard, test of the multi-input mode. Early, because the project depends on it.
 3. **Settings + pages** – live preview with drag and resize, pages and navigation bar, inspector, undo/redo, storage per display.
 4. **Core widgets** – CPU, GPU, memory, disk, network, temperature, processes, clock, weather in three looks; themes with export and import.
 5. **Actions and connections** – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
@@ -249,6 +251,6 @@ docs/
 
 Project-level decisions (language, i18n, user widgets, distribution) are collected in [project-parameters.md](project-parameters.md).
 
-- Does the Xeneon Edge report several fingers after switching its input mode? Which reports does the 12.3" bar send?
-- How much memory and GPU time do many glass surfaces and web views need in continuous operation?
+- Which reports does the 12.3" bar send?
+- How much memory and GPU time do many glass surfaces and web views need in continuous operation? First value (2026-12-26, page with three clocks, two of them with seconds): 154 MB, 1.4 % of one CPU core; GPU not measured.
 - Which usage data can the Claude connection read officially?

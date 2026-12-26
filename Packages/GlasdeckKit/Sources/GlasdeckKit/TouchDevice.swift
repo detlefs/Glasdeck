@@ -1,0 +1,236 @@
+// Opening every interface on its own, seizing the silent one too, and the error handling follow
+// EdgeCompanion (https://github.com/Seol-JY/xeneon-edge-companion), MIT, © 2026 Seol-JY.
+// Setting the input mode follows EdgeDeck (https://github.com/arxcruz/edgedeck), MIT, © 2026 Arx Cruz.
+// See THIRD_PARTY_NOTICES.md.
+import AppKit
+import IOKit.hid
+import os
+
+/// Reads the fingers from a touch panel over USB HID.
+///
+/// Every interface of the panel is seized, so macOS no longer moves the mouse pointer. All
+/// callbacks arrive on the main run loop; a panel sends about 125 small reports per second.
+@MainActor
+public final class TouchDevice {
+    public enum State: Equatable, Sendable {
+        case stopped
+        /// No panel is connected.
+        case waiting
+        case needsPermission
+        /// Permission is granted, but macOS applies it only after a restart of the app.
+        case needsRelaunch
+        /// Another program has seized the panel.
+        case busy
+        case running
+        case failed(IOReturn)
+    }
+
+    public private(set) var state = State.stopped {
+        didSet { if state != oldValue { log.info("state \(String(describing: self.state), privacy: .public)"); onState?(state) } }
+    }
+    public var onState: ((State) -> Void)?
+    public var onContacts: (([Contact]) -> Void)?
+    /// The panel went away. Fingers on it were not lifted, so they must not count as a tap.
+    public var onLost: (() -> Void)?
+
+    private final class Interface {
+        let device: IOHIDDevice
+        let layout: HIDReportLayout
+        let isDigitizer: Bool
+        let buffer: UnsafeMutablePointer<UInt8>
+        static let bufferSize = 256
+
+        init(device: IOHIDDevice, layout: HIDReportLayout, isDigitizer: Bool) {
+            self.device = device
+            self.layout = layout
+            self.isDigitizer = isDigitizer
+            buffer = .allocate(capacity: Self.bufferSize)
+        }
+
+        deinit { buffer.deallocate() }
+    }
+
+    private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "touch")
+    private let panel: KnownPanel?
+    private let runLoopMode = CFRunLoopMode.commonModes.rawValue
+    private var manager: IOHIDManager?
+    private var interfaces: [Interface] = []
+    private var openError: IOReturn?
+    private var refusalsWithPermission = 0
+    private var retryTimer: Timer?
+    private var wakeObserver: (any NSObjectProtocol)?
+    /// Once the digitizer talks, the mouse interface only repeats its first finger.
+    private var digitizerTalks = false
+    /// Kinds of reports already written to the log.
+    private var seenReports: Set<UInt8> = []
+
+    /// - Parameter panel: reads only this panel; nil reads every touch screen that is connected.
+    public init(panel: KnownPanel?) {
+        self.panel = panel
+    }
+
+    public func start() {
+        guard state == .stopped else { return }
+        if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeUnknown {
+            IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+        }
+        open()
+        retryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.retry() }
+        }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reopen() }
+        }
+    }
+
+    public func stop() {
+        guard state != .stopped else { return }
+        retryTimer?.invalidate()
+        retryTimer = nil
+        if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        wakeObserver = nil
+        close()
+        state = .stopped
+    }
+
+    private func retry() {
+        switch state {
+        case .needsPermission:
+            if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted { reopen() }
+        case .busy, .failed: reopen()
+        case .stopped, .waiting, .running, .needsRelaunch: break
+        }
+    }
+
+    private func reopen() {
+        close()
+        open()
+    }
+
+    private func open() {
+        openError = nil
+        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+        var matches: [[String: Any]] = [[kIOHIDDeviceUsagePageKey: kHIDPage_Digitizer, kIOHIDDeviceUsageKey: kHIDUsage_Dig_TouchScreen]]
+        if let panel {
+            matches.append([kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Mouse])
+            for i in matches.indices {
+                matches[i][kIOHIDVendorIDKey] = panel.touchVendorID
+                matches[i][kIOHIDProductIDKey] = panel.touchProductID
+            }
+        }
+        IOHIDManagerSetDeviceMatchingMultiple(manager, matches as CFArray)
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterDeviceMatchingCallback(manager, { context, _, _, device in
+            let owner = Unmanaged<TouchDevice>.fromOpaque(context!).takeUnretainedValue()
+            nonisolated(unsafe) let device = device
+            MainActor.assumeIsolated { owner.attach(device) }
+        }, context)
+        IOHIDManagerRegisterDeviceRemovalCallback(manager, { context, _, _, device in
+            let owner = Unmanaged<TouchDevice>.fromOpaque(context!).takeUnretainedValue()
+            nonisolated(unsafe) let device = device
+            MainActor.assumeIsolated { owner.detach(device) }
+        }, context)
+        // The manager is not opened itself: each interface is seized separately, so that one busy
+        // interface does not block the other.
+        IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), runLoopMode)
+        self.manager = manager
+        updateState()
+    }
+
+    private func close() {
+        for interface in interfaces {
+            setInputMode(interface, multitouch: false)
+            IOHIDDeviceUnscheduleFromRunLoop(interface.device, CFRunLoopGetMain(), runLoopMode)
+            IOHIDDeviceClose(interface.device, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
+        }
+        if !interfaces.isEmpty { onLost?() }
+        interfaces = []
+        digitizerTalks = false
+        if let manager {
+            IOHIDManagerRegisterDeviceMatchingCallback(manager, nil, nil)
+            IOHIDManagerRegisterDeviceRemovalCallback(manager, nil, nil)
+            IOHIDManagerUnscheduleFromRunLoop(manager, CFRunLoopGetMain(), runLoopMode)
+        }
+        manager = nil
+    }
+
+    private func attach(_ device: IOHIDDevice) {
+        guard !interfaces.contains(where: { $0.device === device }) else { return }
+        let result = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
+        guard result == kIOReturnSuccess else {
+            log.error("cannot seize interface: 0x\(String(UInt32(bitPattern: result), radix: 16), privacy: .public)")
+            if result == kIOReturnNotPermitted, IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted {
+                refusalsWithPermission += 1
+            }
+            openError = result
+            updateState()
+            return
+        }
+        refusalsWithPermission = 0
+        let descriptor = IOHIDDeviceGetProperty(device, kIOHIDReportDescriptorKey as CFString) as? Data ?? Data()
+        let page = IOHIDDeviceGetProperty(device, kIOHIDPrimaryUsagePageKey as CFString) as? Int
+        let interface = Interface(device: device, layout: HIDReportLayout(descriptor: [UInt8](descriptor)), isDigitizer: page == kHIDPage_Digitizer)
+        interfaces.append(interface)
+        log.info("seized interface, usage page \(page ?? -1), up to \(interface.layout.maxContacts) fingers")
+        setInputMode(interface, multitouch: true)
+
+        IOHIDDeviceRegisterInputReportCallback(device, interface.buffer, Interface.bufferSize, { context, result, sender, _, reportID, report, length in
+            guard result == kIOReturnSuccess, let context, let sender else { return }
+            let owner = Unmanaged<TouchDevice>.fromOpaque(context).takeUnretainedValue()
+            let bytes = Array(UnsafeBufferPointer(start: report, count: length))
+            nonisolated(unsafe) let device = sender
+            MainActor.assumeIsolated { owner.receive(from: device, reportID: UInt8(truncatingIfNeeded: reportID), bytes: bytes) }
+        }, Unmanaged.passUnretained(self).toOpaque())
+        IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetMain(), runLoopMode)
+        updateState()
+    }
+
+    private func detach(_ device: IOHIDDevice) {
+        guard let index = interfaces.firstIndex(where: { $0.device === device }) else { return }
+        IOHIDDeviceUnscheduleFromRunLoop(device, CFRunLoopGetMain(), runLoopMode)
+        interfaces.remove(at: index)
+        digitizerTalks = false
+        onLost?()
+        updateState()
+    }
+
+    private func updateState() {
+        // One interface without the other may stay silent, so any error counts.
+        if !interfaces.isEmpty, openError == nil {
+            state = .running
+        } else if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) != kIOHIDAccessTypeGranted {
+            state = .needsPermission
+        } else {
+            switch openError {
+            case nil: state = .waiting
+            case kIOReturnExclusiveAccess: state = .busy
+            case kIOReturnNotPermitted: state = refusalsWithPermission >= 2 ? .needsRelaunch : .needsPermission
+            case let error?: state = .failed(error)
+            }
+        }
+    }
+
+    /// The panel starts as a mouse with one finger. The Xeneon Edge accepts the command, but
+    /// offers no way to read back whether it took effect.
+    private func setInputMode(_ interface: Interface, multitouch: Bool) {
+        guard let mode = interface.layout.inputMode, mode.byteCount >= 1 else { return }
+        var report = [mode.reportID] + [UInt8](repeating: 0, count: mode.byteCount)
+        report[1] = multitouch ? 2 : 0
+        let result = IOHIDDeviceSetReport(interface.device, kIOHIDReportTypeFeature, CFIndex(mode.reportID), report, report.count)
+        if result != kIOReturnSuccess { log.error("cannot set input mode: 0x\(String(UInt32(bitPattern: result), radix: 16), privacy: .public)") }
+    }
+
+    private func receive(from sender: UnsafeMutableRawPointer, reportID: UInt8, bytes: [UInt8]) {
+        guard let interface = interfaces.first(where: { Unmanaged.passUnretained($0.device).toOpaque() == sender }) else { return }
+        if seenReports.insert(reportID).inserted {
+            log.notice("first report \(reportID): \(bytes.map { String(format: "%02x", $0) }.joined(separator: " "), privacy: .public)")
+        }
+        guard let contacts = interface.layout.contacts(reportID: reportID, bytes: bytes) else { return }
+        if interface.isDigitizer {
+            if !contacts.isEmpty { digitizerTalks = true }
+        } else if digitizerTalks {
+            return
+        }
+        onContacts?(contacts)
+    }
+}
