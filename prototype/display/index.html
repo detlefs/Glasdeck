@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TouchScreenDash Display</title>
+<meta name="claude:search" content="Simulation eines Touch-Zweitmonitors im Stil des Corsair Xeneon Edge: Widgets aus Liquid Glass wie in macOS liegen auf gezeichneten Hintergründen und zeigen CPU, GPU, Speicher, Festplatte, Netzwerk, Wetter, Kalender und Tasten. Man wischt zwischen Seiten, tippt Tasten an, schaltet zwischen den Looks Family, Orbit und Console um und lädt ein Profil aus den Einstellungen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ui:#f3f0ea;--soft:#c3bcb0;--accUi:#ffb27d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;min-height:560px;display:flex;flex-direction:column;color:var(--ui);font:16px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(90% 60% at 50% 42%,#5b5349,transparent 75%),linear-gradient(#38342f,#2c2925 67%,#6b4a31 67%,#3a271a);background-color:#2c2925}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px max(2.5vw,16px)}
+h1{font-size:19px;line-height:1.15;font-weight:650;margin:0;flex:1 1 190px}
+button,select,textarea{font:inherit;color:inherit}
+.btn,select,.seg{min-height:44px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.btn{padding:0 18px;cursor:pointer;font-size:15px;font-weight:600;display:inline-flex;align-items:center}.btn:hover{background:rgba(255,255,255,.18)}
+.btn.pri{background:#f3f0ea;color:#24201b}
+select{font-size:16px;padding:0 14px}option{color:#111;background:#fff}
+.seg{display:flex;padding:3px}.seg button{border:0;background:none;border-radius:99px;min-height:36px;padding:0 13px;cursor:pointer;font-size:14px;font-weight:600}.seg [aria-pressed=true]{background:#f3f0ea;color:#24201b}
+:focus-visible{outline:3px solid var(--accUi);outline-offset:2px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px max(2.5vw,16px) 0}
+#dev{position:relative;background:linear-gradient(#232427,#0a0a0b 6%,#060607);border-radius:clamp(10px,1.5vw,22px);padding:clamp(6px,1vw,15px);box-shadow:0 0 0 1px #4b4d52,0 40px 60px -22px rgba(0,0,0,.75);z-index:1}
+#dev:fullscreen{border-radius:0;padding:0;display:grid;place-items:center;box-shadow:none;background:#000}
+.stand{align-self:center;width:34%;height:clamp(16px,2.6vw,38px);margin-top:-2px;background:linear-gradient(#0c0c0d,#2b2c30);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
+#dev:fullscreen+.stand{display:none}
+#fitbox{position:relative;overflow:hidden;border-radius:clamp(4px,.7vw,10px);margin-inline:auto}
+#scr{position:absolute;left:0;top:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#track{position:absolute;left:0;top:0;display:flex;transition:transform .42s cubic-bezier(.22,.9,.25,1)}
+#track.drag{transition:none}
+.pg{position:relative;flex:none;overflow:hidden}
+.toast{position:absolute;left:50%;top:calc(var(--u)*.2);transform:translateX(-50%);background:var(--hero);color:var(--heroInk);font-size:calc(var(--u)*.17);font-weight:600;padding:.55em 1.2em;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.meta{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:#e6d9cb;padding:16px max(2.5vw,16px) 18px}
+.meta b{font-weight:650;color:#fff}.warn{color:#ffd0a8}
+dialog{border:1px solid rgba(255,255,255,.25);border-radius:26px;background:#2f2b27;color:var(--ui);padding:24px;width:min(640px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(10,8,6,.55)}
+dialog h2{font-size:22px;line-height:1.1;margin:0 0 8px}dialog p{margin:0 0 14px;font-size:15px;color:var(--soft)}
+textarea{width:100%;min-height:180px;font:14px/1.45 ui-monospace,Menlo,monospace;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:#1d1a17;padding:12px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.err{color:#ffb4a8;font-size:15px}
+.sr{position:absolute;opacity:0;width:1px;height:1px}label.btn:focus-within{outline:3px solid var(--accUi)}
+@media (prefers-reduced-motion:reduce){#track,.toast{transition:none}}
+</style>
+<style id="scrcss"></style>
+</head>
+<body>
+<header class="bar">
+<h1>TouchScreenDash Display</h1>
+<div class="seg" id="looks" role="group" aria-label="Look aller System-Widgets"></div>
+<select id="mon" aria-label="Angeschlossenes Display"></select>
+<button class="btn" id="load" type="button">Profil laden</button>
+<button class="btn pri" id="fs" type="button">Vollbild</button>
+</header>
+<main>
+<div id="dev"><div id="fitbox"><div id="scr" class="scr"><div id="track"></div><nav class="nav" id="nav" aria-label="Seiten"></nav><div class="toast" id="toast" role="status"></div></div></div></div>
+<div class="stand"></div>
+</main>
+<div class="meta" id="meta"></div>
+<dialog id="dlg" aria-labelledby="dlgT">
+<h2 id="dlgT">Profil laden</h2>
+<p>In den TouchScreenDash-Einstellungen unter „Profil“ kopieren und hier einfügen. In der echten Software erscheint jede Änderung sofort auf dem Display.</p>
+<textarea id="pj" aria-label="Profil-JSON" placeholder='{"format": "touchscreendash.profile", …}'></textarea>
+<div class="acts">
+<button class="btn pri" id="apply" type="button">Laden</button>
+<label class="btn">Datei wählen<input type="file" id="pf" accept=".json,application/json" class="sr"></label>
+<button class="btn" id="reset" type="button">Beispielprofil</button>
+<button class="btn" id="close" type="button">Schließen</button>
+</div>
+<p class="err" id="perr" role="alert" style="margin:12px 0 0"></p>
+</dialog>
+<script src="apps.js"></script>
+<script src="tsd.js"></script>
+<script>
+{
+const T = window.TSD, $ = (i) => document.getElementById(i), KEY = 'tsd.profile.v2';
+const sim = T.createSim();
+const S = { profile: T.defaultProfile(), mon: null, page: 0, source: 'Beispielprofil', look: '', note: '' };
+let pages = [], scale = 1, lastTouch = Date.now(), n = 0, sw = null, swallow = false, toastT;
+$('scrcss').textContent = T.SCREEN_CSS;
+const mon = () => T.MONITORS.find((m) => m.id === S.mon);
+
+function layout() {
+  const m = mon(), P = S.profile, g = T.geo(m, P.display.cellMm, P.nav.size);
+  pages = P.pages.map((p) => ({ ...p, items: T.fit(p.items, g.cols, g.rows).map((it) => (S.look ? { ...it, look: S.look } : it)) }));
+  S.page = T.clamp(S.page, 0, pages.length - 1);
+  $('scr').style.cssText = T.themeVars(P.theme) + `--u:${g.cellPx}px;--navh:${g.navPx}px;width:${m.w}px;height:${m.h}px;`;
+  $('track').innerHTML = pages.map((p) => `<section class="pg" aria-label="${T.esc(p.name)}" style="width:${m.w}px;height:${m.h}px;background:${T.bgCSS(p.bg)}"><div class="grid" style="height:${g.areaH}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))">${p.items.filter((it) => !it.hidden).map((it) => T.widgetHTML(it, sim.m)).join('')}</div></section>`).join('');
+  $('scr').className = 'scr ' + T.themeCls(P.theme);
+  $('nav').style.height = g.navPx + 'px';
+  $('looks').innerHTML = [['', 'Wie im Profil'], ...T.LOOKS].map(([k, l]) => `<button type="button" id="lk_${k || 'p'}" data-look="${k}" aria-pressed="${S.look === k}">${l}</button>`).join('');
+  resize(); go(S.page, false); T.glass($('track'), P.theme);
+  const hidden = pages.reduce((a, p) => a + p.items.filter((i) => i.hidden).length, 0);
+  $('meta').innerHTML = `<span><b>${T.esc(m.name)}</b> ${m.w} × ${m.h} px</span><span>Raster ${g.cols} × ${g.rows}</span><span>${T.esc(S.source)}, Messwerte simuliert</span><span>Wischen oder Punkte antippen, um zu blättern</span>`
+    + (hidden ? `<span class="warn">${hidden === 1 ? '1 Widget passt' : hidden + ' Widgets passen'} nicht auf dieses Display</span>` : '') + (S.note ? `<span class="warn">${T.esc(S.note)}</span>` : '');
+}
+function resize() {
+  const m = mon(), dev = $('dev'), fs = document.fullscreenElement === dev;
+  const w = dev.clientWidth - (fs ? 0 : parseFloat(getComputedStyle(dev).paddingLeft) * 2);
+  scale = fs ? Math.min(innerWidth / m.w, innerHeight / m.h) : Math.min(w / m.w, Math.max(200, innerHeight * .62) / m.h);
+  $('scr').style.transform = `scale(${scale})`;
+  $('fitbox').style.width = m.w * scale + 'px'; $('fitbox').style.height = m.h * scale + 'px';
+}
+function drawNav() { $('nav').innerHTML = T.navHTML(S.profile, sim.m, S.page); T.glass($('nav'), S.profile.theme); }
+function paint(tick = 0) { const by = new Map(pages[S.page].items.map((i) => [i.id, i])); T.paint($('track').children[S.page], (e) => by.get(e.dataset.id), sim.m, tick); }
+function go(i, anim = true) {
+  S.page = (i + pages.length) % pages.length;
+  $('track').classList.toggle('drag', !anim);
+  $('track').style.transform = `translateX(${-S.page * mon().w}px)`;
+  drawNav(); paint();
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
+function press(id) {
+  const it = pages[S.page].items.find((x) => x.id === id); if (!it) return;
+  const s = it.s, flip = () => { it.on = !it.on; const src = S.profile.pages[S.page].items.find((x) => x.id === id); if (src) src.on = it.on; };
+  if (it.kind === 'media') { flip(); paint(); return; }
+  if (s.action === 'page') {
+    const j = pages.findIndex((x) => x.name.toLowerCase() === s.param.toLowerCase());
+    if (j < 0) toast('Seite „' + s.param + '“ gibt es nicht'); else go(j);
+    return;
+  }
+  if (s.toggle) { flip(); toast(s.label + (it.on ? ': ein' : ': aus')); paint(); }
+  else toast(s.label + ' · ' + (T.ACTIONS.find((a) => a[0] === s.action)?.[1] || '') + (s.param ? ' ' + s.param : ''));
+}
+
+// Swipe between pages; a drag past 15 % of the width turns the page.
+$('scr').addEventListener('pointerdown', (e) => { sw = { x: e.clientX, y: e.clientY, dx: 0, on: false }; lastTouch = Date.now(); });
+$('scr').addEventListener('pointermove', (e) => {
+  if (!sw) return;
+  const dx = e.clientX - sw.x; sw.dx = dx / scale;
+  if (!sw.on && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - sw.y)) { sw.on = true; $('scr').setPointerCapture(e.pointerId); $('track').classList.add('drag'); }
+  if (sw.on) $('track').style.transform = `translateX(${-S.page * mon().w + sw.dx}px)`;
+});
+function endSwipe() {
+  const d = sw; sw = null;
+  if (!d?.on) return;
+  swallow = true; setTimeout(() => { swallow = false; }, 0);
+  go(T.clamp(Math.abs(d.dx) > mon().w * 0.15 ? S.page - Math.sign(d.dx) : S.page, 0, pages.length - 1));
+}
+$('scr').addEventListener('pointerup', endSwipe);
+$('scr').addEventListener('pointercancel', endSwipe);
+$('scr').addEventListener('click', (e) => {
+  if (swallow) { e.stopPropagation(); return; }
+  const k = e.target.closest('[data-key]'), d = e.target.closest('[data-page]');
+  if (k) press(k.dataset.key); else if (d) go(+d.dataset.page);
+}, true);
+document.addEventListener('keydown', (e) => {
+  if ($('dlg').open || e.target.closest('select,textarea')) return;
+  if (e.key === 'ArrowRight') go(Math.min(S.page + 1, pages.length - 1));
+  if (e.key === 'ArrowLeft') go(Math.max(S.page - 1, 0));
+});
+
+$('mon').innerHTML = T.MONITORS.map((m) => `<option value="${m.id}">${T.esc(m.name)}</option>`).join('');
+$('mon').addEventListener('change', (e) => { S.mon = e.target.value; layout(); });
+$('looks').addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) { S.look = b.dataset.look; layout(); $('lk_' + (S.look || 'p')).focus(); } });
+$('fs').addEventListener('click', () => {
+  if (!$('dev').requestFullscreen) { toast('Vollbild wird hier nicht unterstützt'); return; }
+  $('dev').requestFullscreen().catch((err) => toast('Vollbild nicht erlaubt: ' + err.message));
+});
+document.addEventListener('fullscreenchange', resize);
+addEventListener('resize', resize);
+const ro = new ResizeObserver(resize); ro.observe($('dev'));
+
+function use(p, source) { S.profile = p; S.mon = p.display.monitor; S.source = source; S.page = 0; S.look = ''; $('mon').value = S.mon; layout(); }
+function loadText(txt, source) {
+  try { use(T.checkProfile(JSON.parse(txt)), source); } catch (err) { $('perr').textContent = 'Nicht geladen: ' + err.message; return; }
+  S.note = '';
+  try { localStorage.setItem(KEY, JSON.stringify(S.profile)); } catch (e) { S.note = 'Profil gilt nur bis zum Neuladen: Browser-Speicher nicht verfügbar (' + e.name + ')'; layout(); }
+  $('dlg').close(); toast('Profil geladen');
+}
+$('load').addEventListener('click', () => { $('perr').textContent = ''; $('dlg').showModal(); });
+$('close').addEventListener('click', () => $('dlg').close());
+$('apply').addEventListener('click', () => loadText($('pj').value, 'Eigenes Profil'));
+$('pf').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 2e7) $('perr').textContent = 'Datei größer als 20 MB'; else loadText(await f.text(), f.name);
+  e.target.value = '';
+});
+$('reset').addEventListener('click', () => loadText(JSON.stringify(T.defaultProfile()), 'Beispielprofil'));
+// Served from one origin (local use), the settings app reaches the display live through storage events.
+addEventListener('storage', (e) => {
+  if (e.key !== KEY || !e.newValue) return;
+  const at = S.page;
+  try { use(T.checkProfile(JSON.parse(e.newValue)), 'Live aus den Einstellungen'); go(Math.min(at, pages.length - 1), false); } catch (err) { S.note = 'Live-Profil verworfen: ' + err.message; layout(); }
+});
+
+setInterval(() => {
+  const r = S.profile.nav.rotate;
+  sim.tick(); n++;
+  if (sw || document.hidden) return;
+  if (r > 0 && Date.now() - lastTouch > r * 1000) { lastTouch = Date.now(); go(S.page + 1); } else { paint(n); drawNav(); }
+}, 1000);
+
+const boot = (d) => {
+  try {
+    const raw = d?.profile ? JSON.stringify(d.profile) : localStorage.getItem(KEY);
+    if (raw) { S.profile = T.checkProfile(JSON.parse(raw)); S.source = d?.source || 'Gespeichertes Profil'; }
+  } catch (e) { S.note = 'Gespeichertes Profil nicht lesbar, Beispielprofil aktiv (' + e.message + ')'; }
+  S.mon = T.MONITORS.some((m) => m.id === d?.mon) ? d.mon : S.profile.display.monitor;
+  S.page = d?.page | 0; S.look = T.LOOKS.some((l) => l[0] === d?.look) ? d.look : '';
+  $('mon').value = S.mon; layout();
+  window.claude?.hot?.snapshot(() => ({ profile: S.profile, source: S.source, mon: S.mon, page: S.page, look: S.look }));
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
