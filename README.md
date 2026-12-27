@@ -16,7 +16,7 @@ Turn a touch monitor next to your Mac into a dashboard: live widgets and Stream 
 - **Style:** three looks (Family, Orbit, Console), themes with or without glass, own backgrounds, dimming at night
 - **Settings on the main display:** live preview with drag and resize, undo, daily backups, import and export
 - **Private:** no account, no telemetry, no server. Tokens are kept in the macOS keychain. See [privacy](docs/privacy.md).
-- English and German
+- English and German. Prepared for additional languages.
 
 ![Desk page with the looks Family, Orbit and Console](docs/images/dashboard-desk.png)
 
@@ -30,7 +30,7 @@ Turn a touch monitor next to your Mac into a dashboard: live widgets and Stream 
 | Display | Resolution | Touch |
 |---|---|---|
 | Corsair Xeneon Edge 14.5" | 2560 × 720 | tested, one finger |
-| 12.3" bar ("12.3FHD") | 1920 × 720 | tested, one finger |
+| Prechen 12.3FHD | 1920 × 720 | tested, one finger |
 
 Both use the touch controller `27C0:0859`. They cannot be told apart yet if both are connected by USB at the same time. Glasdeck tries to read any other touch screen as well, but that is untested; [reports](CONTRIBUTING.md) are welcome.
 

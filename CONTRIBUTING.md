@@ -25,6 +25,20 @@ Quit a running Glasdeck before the self-test. It uses a temporary profile and le
 - Everything on the dashboard has to work with one finger and with VoiceOver.
 - Adopted code needs a license compatible with MIT and an entry in `THIRD_PARTY_NOTICES.md`.
 
+## Translate Glasdeck
+
+You need Xcode, but no Swift. All texts are in two String Catalogs: `App/Localizable.xcstrings` (the app) and `App/InfoPlist.xcstrings` (the permission questions of macOS).
+
+1. Open `Glasdeck.xcodeproj`, select the project and add your language under **Info › Localizations**.
+2. Open both catalogs, choose your language and fill in the texts. Xcode shows how much is done. Missing texts appear in English.
+3. Keep placeholders such as `%@`, `%lld` and `%%`. If the order changes, number them: `%2$@ … %1$@`.
+4. Leave names as they are: Glasdeck, Family, Orbit, Console, Home Assistant and other products. For macOS terms such as "Input Monitoring", use the wording of System Settings in your language.
+5. Keep texts short. Space in the widgets is tight.
+6. Build the app and choose your language under **Display › General › Language**; it appears there by itself. Restart Glasdeck and look at the settings and at small widgets.
+7. Open a pull request with the two catalogs and the project file. Say whether you are a native speaker and which texts you are unsure about.
+
+To correct an existing translation, change the text in the catalog and open a pull request. An issue with the old and the new text is fine as well.
+
 ## Where things are
 
 `App/` holds the app, `Packages/GlasdeckKit/` everything that needs no user interface. [docs/architecture.md](docs/architecture.md) explains the design.
