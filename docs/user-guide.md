@@ -1,0 +1,172 @@
+# User guide
+
+- [Display and touch](#display-and-touch)
+- [Pages](#pages)
+- [Widgets](#widgets)
+- [Keys](#keys)
+- [Connections](#connections)
+- [Style, night and navigation bar](#style-night-and-navigation-bar)
+- [Profile and backups](#profile-and-backups)
+- [Permissions](#permissions)
+- [Troubleshooting](#troubleshooting)
+- [Uninstall](#uninstall)
+
+## Display and touch
+
+Glasdeck finds a Corsair Xeneon Edge by itself. Choose any other display under **Display**. The main display is not offered, because the dashboard would cover it.
+
+- **Size:** some panels report a wrong size to macOS. Enter the real diagonal if text and controls look too large or too small.
+- **Cell size:** widgets sit on a grid of cells, 40 pixels by default. That gives 64 × 17 cells on the Xeneon Edge.
+- **Touch test:** shows where the panel sees your finger. Tap the six crosses in their middle, then **Calibrate** to remove the offset.
+
+Everything works with one finger:
+
+| Gesture | Effect |
+|---|---|
+| Tap | press a key, open an entry, switch something |
+| Swipe left or right | next or previous page |
+| Tap a page dot | go to that page |
+| Hold the page dots | open the settings |
+| Hold a key | run its second action, if it has one |
+
+Each display has its own profile. It returns when you connect the display again.
+
+## Pages
+
+Add a page with **+** in the toolbar. Click an empty spot of the preview to see the settings of the page: name, background and apps. Reorder pages by dragging them in the sidebar; duplicate or delete them with a right click.
+
+**Pages for apps:** add one or more apps to a page, for example Safari. The page appears while one of them is in front, and the previous page returns afterwards. If you turn the page by hand, Glasdeck leaves it there until the next app with a page of its own comes to the front. An app belongs to one page only.
+
+**Automatic change:** under **Navigation bar** you can let the pages change every few seconds. This pauses while the settings are open or the page of the current app is shown, and it leaves out pages that belong to apps.
+
+## Widgets
+
+Click a widget in the library to add it, or drag it onto the preview. The preview is the page as shown on the display. **Test** in the toolbar makes it behave like the display.
+
+| Key | Effect |
+|---|---|
+| Arrow keys | move the selected widget |
+| ⇧ + arrow keys | resize it |
+| ⌫ | delete it |
+| ⎋ | deselect |
+| ⌘Z, ⇧⌘Z | undo, redo |
+
+Every widget has a title that you can change or hide, an accent color and a surface tint. System widgets, clock, weather and Claude Limits come in the looks Family, Orbit and Console.
+
+| Widget | Shows | Notes |
+|---|---|---|
+| CPU, GPU, Memory, Disk, Network, Processes | load and history | memory includes the memory pressure |
+| Temperature | chip, GPU, SSD, battery | macOS has no official source for these values; sensors that are missing are left out |
+| Batteries | Mac and connected Bluetooth devices, as percent or bar | only devices that report their level to macOS. Low levels are red. The Mac comes first, then the lowest levels |
+| Clock | time, date, seconds | |
+| Weather | now and the next 24 hours | from Open-Meteo |
+| Calendar, Reminders | next events, open tasks | tap the circle of a reminder to complete it |
+| Music | what plays in Music or Spotify | other players are not possible, macOS does not allow it |
+| Note | your text | |
+| Key | an action | see [Keys](#keys) |
+| Home Assistant, Proxmox, GitHub, Claude API | values of a connection | see [Connections](#connections) |
+| Claude Sessions, Claude Limits | Claude Code on this Mac | no token needed |
+
+## Keys
+
+A key shows the icon of an app, an SF Symbol or your own image. **When tapped** is its action, **When held** an optional second one that runs after 0.6 seconds.
+
+| Action | Notes |
+|---|---|
+| Open website | web links and links of apps, not files |
+| Open app | |
+| Run shortcut | any shortcut of the Shortcuts app |
+| Press hotkey | goes to the app in front; needs a [permission](#permissions) |
+| Shell command | runs in zsh with your rights. Glasdeck asks once before a new command runs |
+| HTTP request | GET, POST, PUT, PATCH or DELETE with an optional body |
+| Home Assistant | calls a service, see below |
+| Media | play, pause, next, previous, volume, mute |
+| Switch page | |
+
+## Connections
+
+Connections stay on this Mac. They are not part of the profile, and tokens are stored in the keychain. Use **Test connection** before you save.
+
+### Home Assistant
+
+Address: for example `http://homeassistant.local:8123`. Token: create a long-lived access token in Home Assistant under your profile › Security.
+
+In the widget, search for entities by name or ID; several words narrow the search. You can give each one a name of your own. Entities that can be switched, such as lights and switches, get a switch.
+
+For a key, choose the entity and enter the service. Home Assistant lists services under Developer tools › Actions; the YAML mode shows the technical name.
+
+| Entity | Service |
+|---|---|
+| `script.…`, `scene.…` | `script.turn_on`, `scene.turn_on` |
+| `button.…` | `button.press` |
+| `automation.…` | `automation.trigger` |
+| `light.…`, `switch.…` | `light.toggle`, `switch.toggle` |
+| `cover.…` | `cover.toggle` |
+
+Glasdeck sends only the entity. For a service that needs more values, such as a target temperature, create a script in Home Assistant and start that.
+
+### Proxmox
+
+Address: for example `https://pve.example.lan:8006`. Create an API token under Datacenter › Permissions › API Tokens and enter it as `user@realm!name=secret`. The role PVEAuditor is enough. Proxmox usually has a self-signed certificate; Glasdeck shows its fingerprint and asks before it trusts it.
+
+### GitHub
+
+Create a fine-grained token with read access to pull requests and issues. The widget counts review requests, your open pull requests and issues assigned to you. Tap a row to open the list in the browser.
+
+### Claude
+
+- **Claude API** shows the cost of today and of this month. It needs an Admin API key of an organization in the Claude Console.
+- **Claude Sessions** lists the running sessions of Claude Code.
+- **Claude Limits** shows the 5-hour and 7-day usage of a plan. Claude Code passes these values only to its status line. The settings of the widget show the entry for `~/.claude/settings.json`; you add it yourself, and your own status line keeps working.
+
+## Style, night and navigation bar
+
+- **Style and color:** themes, light or dark, clear or regular glass or none, tint and corner radius. Themes can be exported and imported.
+- **Display › Night:** dims the dashboard every day between two times. It darkens the picture, not the backlight.
+- **Navigation bar:** two sizes, with small values for CPU, memory, temperature, network and time on either side.
+
+## Profile and backups
+
+The profile holds the pages, widgets and style of a display and is saved automatically. Before the first change of a day Glasdeck keeps a copy, for the last 14 days. Under **Profile** you can restore, export and import.
+
+Exported profiles contain the texts, addresses and commands of your keys, but no tokens. Look through a profile before you share it. An imported shell command still needs your confirmation before it runs.
+
+## Permissions
+
+macOS asks only when a feature needs one.
+
+| Permission | Needed for |
+|---|---|
+| Input Monitoring | reading the touch panel |
+| Accessibility | pressing hotkeys |
+| Calendars, Reminders | the widgets of the same name |
+| Automation | controlling Music and Spotify |
+| Local network | Home Assistant, Proxmox and other devices at home |
+
+In macOS 27, System Settings shows the Accessibility list under a different name (German: "Umgehen von Schutzfunktionen für System und Apps"). The button **Allow access …** under Connections opens the right page.
+
+## Troubleshooting
+
+**A touch moves the mouse pointer.** Input Monitoring is missing, or another program uses the panel. **Display › Touch** shows the state. Restart Glasdeck after you have given the permission.
+
+**"In use by another program".** Quit iCUE, Fremkit, Dashledge or similar programs.
+
+**Touches land beside the target.** Correct the diagonal under **Display**, then calibrate in the touch test.
+
+**"Allow access …" for hotkeys shows no question.** macOS stays silent if the request was denied recently. Turn on Glasdeck in the list that opens. If it is missing, add it with the plus button.
+
+**macOS asks for permissions again after every build.** The app is signed ad hoc. Sign it with your own team, see [Install](../README.md#install).
+
+**A Bluetooth device is missing in Batteries.** It has to be connected and report its level to macOS. `pmset -g accps` in Terminal lists what macOS knows.
+
+**The dashboard does not appear.** Check **Show dashboard** in the menu bar and the chosen display under **Display**. The display must not be the main display or mirrored.
+
+**Crash reports** are saved by macOS on your Mac only. **Display › General** opens the folder.
+
+## Uninstall
+
+1. Turn off **Start at login** and quit Glasdeck.
+2. If you use Claude Limits, restore the `statusLine` entry in `~/.claude/settings.json`.
+3. Delete the app and the folder `~/Library/Application Support/Glasdeck`.
+4. In Keychain Access, delete the entries that start with "Glasdeck:".
+5. Run `defaults delete de.feltedred.glasdeck` in Terminal to remove the remaining settings.

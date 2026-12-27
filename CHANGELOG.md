@@ -1,0 +1,17 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+First version, not released yet.
+
+- Dashboard with pages, navigation bar and Liquid Glass on a second touch display
+- Touch input for the Corsair Xeneon Edge and the 12.3" bar, with touch test and calibration
+- Settings window with live preview, undo, daily backups, import and export
+- Widgets for system values, batteries, clock, weather, calendar, reminders, music and notes
+- Keys with nine kinds of actions and a second action when held
+- Connections to Home Assistant, Proxmox, GitHub and Claude; widgets for Claude Code
+- Pages that appear while a certain app is in front
+- Themes, three looks, dimming at night
+- English and German
