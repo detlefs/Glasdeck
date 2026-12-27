@@ -90,6 +90,13 @@ enum SelfTest {
                     print("shot", i)
                     await wait(1)
                 }
+                profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
+                    [Widget(.memory, Placement(x: i * 6, y: 0, w: 3, h: 5), look: look), Widget(.memory, Placement(x: i * 6 + 3, y: 0, w: 3, h: 3), look: look), Widget(.memory, Placement(x: i * 6 + 3, y: 3, w: 3, h: 1), look: look)]
+                }
+                model.use(profile)
+                await wait(1)
+                print("shot 4")
+                await wait(1)
                 exit(failed ? 1 : 0)
             }
             let middle = CGPoint(x: size.width / 2, y: size.height / 3)

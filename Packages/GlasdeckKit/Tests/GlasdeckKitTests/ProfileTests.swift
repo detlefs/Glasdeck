@@ -141,6 +141,8 @@ struct SystemSamplerTests {
         #expect(sample.cores.count == ProcessInfo.processInfo.processorCount && sample.cores.allSatisfy { (0...1).contains($0) })
         let memory = try #require(sample.memory)
         #expect(memory.used > 0 && memory.used < memory.total)
+        let pressure = try #require(memory.pressure)
+        #expect(pressure.share > 0 && pressure.share < 1)
         #expect(sample.traffic != nil && !sample.volumes.isEmpty && sample.processCount > 10)
         #expect(await sampler.sample([]) == SystemSample())
     }

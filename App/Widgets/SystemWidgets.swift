@@ -144,9 +144,10 @@ struct MemoryWidget: View {
             (String(localized: "Apps"), memory.apps, style.ink),
             (String(localized: "Compressed"), memory.compressed, style.soft),
         ]
+        let pressure = memory.pressure, level = pressure?.level ?? .normal, pressureText = pressure.map { $0.share.percent + " %" } ?? "–"
         let of = String(localized: "of \((memory.total / 1_073_741_824).text()) GB")
-        LookView(widget: widget, title: title, symbol: "memorychip", strip: (title, gibibytes(memory.used), "GB", memory.used / total)) {
-            Hero(label: String(localized: "In use"), value: gibibytes(memory.used), unit: "GB", notes: [of])
+        LookView(widget: widget, title: title, symbol: "memorychip", strip: (title, gibibytes(memory.used), "GB", memory.used / total), status: pressure.map { (level == .normal ? "ok" : name(level).lowercased(), style.color($0.level)) }) {
+            Hero(label: String(localized: "In use"), value: gibibytes(memory.used), unit: "GB", notes: [of], status: m.mid ? nil : pressure.map { style.color($0.level, onHero: true) })
             GeometryReader { g in
                 HStack(spacing: 3) {
                     ForEach(parts, id: \.name) { part in Rectangle().fill(part.color).frame(width: max(part.bytes / total * g.size.width - 3, 0)) }
@@ -155,8 +156,21 @@ struct MemoryWidget: View {
             }
             .frame(height: m.unit * 0.16).clipShape(.rect(cornerRadius: 6))
             if m.mid {
-                Legend(items: parts.map { ($0.color, $0.name, gibibytes($0.bytes) + " GB") } + [(style.track, String(localized: "Free"), gibibytes(free) + " GB")])
-                Spacer(minLength: 0)
+                let legend = parts.map { ($0.color, $0.name, gibibytes($0.bytes) + " GB") }
+                ViewThatFits(in: .vertical) {
+                    if m.tall {
+                        VStack(spacing: m.gap) {
+                            Legend(items: legend + [(style.track, String(localized: "Free"), gibibytes(free) + " GB")])
+                            Caption(left: String(localized: "Memory pressure"), right: name(level) + " · " + pressureText)
+                            PressureGraph(values: feed.pressure).frame(minHeight: m.unit * 0.35, idealHeight: m.unit * 0.35, maxHeight: .infinity)
+                        }
+                    }
+                    // No room for the graph: the state takes the line of the free memory.
+                    VStack(spacing: 0) {
+                        Legend(items: legend + [(style.color(level), String(localized: "Memory pressure"), pressureText)])
+                        Spacer(minLength: 0)
+                    }
+                }
             }
             if m.tall {
                 Caption(left: "Swap", right: gibibytes(memory.swap) + " GB")
@@ -166,6 +180,8 @@ struct MemoryWidget: View {
             Orb { c in
                 c.arc(radius: 93, width: 1.5, length: 1, color: style.line)
                 c.arc(radius: 93, width: 4, length: memory.swap / total, color: style.ink, round: true)
+                c.arc(radius: 56, width: 4, length: 1, color: style.track)
+                c.arc(radius: 56, width: 4, length: pressure?.share ?? 0, color: style.color(level), round: true)
                 var start = 0.0
                 for (bytes, color) in parts.map({ ($0.bytes, $0.color) }) + [(free, style.track)] {
                     c.arc(radius: 74, width: 22, from: start + 0.007, length: bytes / total - 0.014, color: color)
@@ -174,12 +190,18 @@ struct MemoryWidget: View {
                 c.center(gibibytes(memory.used), unit: "GB", note: of, style: style)
             }
         } side: {
-            Legend(items: parts.map { ($0.color, $0.name, gibibytes($0.bytes)) } + [(style.muted, String(localized: "Swap (outside)"), gibibytes(memory.swap))])
+            Legend(items: parts.map { ($0.color, $0.name, gibibytes($0.bytes)) } + [(style.muted, String(localized: "Swap (outside)"), gibibytes(memory.swap)), (style.color(level), String(localized: "Pressure (inside)"), pressureText)])
         } console: {
             ConsoleFigure(value: gibibytes(memory.used), unit: "GB " + String(localized: "In use").lowercased())
             if m.mid {
                 let count = m.tall ? 112 : 56, cell = total / Double(count)
-                Text(verbatim: String(localized: "1 cell = \((cell / 1_048_576).text()) MB").lowercased()).foregroundStyle(style.muted)
+                HStack {
+                    Text(verbatim: String(localized: "1 cell = \((cell / 1_048_576).text()) MB").lowercased()).foregroundStyle(style.muted)
+                    if !m.tall {
+                        Spacer(minLength: 0)
+                        Text(verbatim: String(localized: "Pressure").lowercased() + " " + pressureText).foregroundStyle(style.color(level))
+                    }
+                }
                 Canvas { context, size in
                     let columns = 14, rows = count / columns, w = size.width / Double(columns), h = size.height / Double(rows)
                     for i in 0..<count {
@@ -191,8 +213,34 @@ struct MemoryWidget: View {
             } else {
                 Cells(value: memory.used / total)
             }
-            if m.tall { KeyValues(items: parts.map { ($0.name.lowercased(), gibibytes($0.bytes) + " GB") } + [("swap", gibibytes(memory.swap) + " GB")]) }
+            if m.tall { KeyValues(items: parts.map { ($0.name.lowercased(), gibibytes($0.bytes) + " GB") } + [("swap", gibibytes(memory.swap) + " GB"), (String(localized: "Pressure").lowercased(), pressureText)]) }
         }
+    }
+
+    private func name(_ level: SystemSample.Memory.Pressure.Level) -> String {
+        switch level {
+        case .normal: String(localized: "Normal")
+        case .warning: String(localized: "Elevated")
+        case .critical: String(localized: "Critical")
+        }
+    }
+}
+
+/// Memory pressure over time; every bar has the color of the level at that moment.
+private struct PressureGraph: View {
+    let values: [SystemSample.Memory.Pressure]
+    @Environment(\.style) private var style
+
+    var body: some View {
+        Canvas { context, size in
+            let count = SystemFeed.historyLength, step = size.width / Double(count), offset = count - values.count
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(style.track.opacity(0.5)))
+            for (i, value) in values.enumerated() {
+                let h = max(value.share * size.height, 2)
+                context.fill(Path(CGRect(x: Double(offset + i) * step, y: size.height - h, width: step * 0.85, height: h)), with: .color(style.color(value.level)))
+            }
+        }
+        .clipShape(.rect(cornerRadius: 6))
     }
 }
 

@@ -33,6 +33,15 @@ struct Style {
     var heroInk: Color { dark ? Color(hex: 0x12141B) : .white }
     var ok: Color { dark ? Color(hex: 0x8DF0A5) : Color(hex: 0x0B7A34) }
     var warning: Color { Color(hex: 0xFF5D52) }
+    /// Traffic light of the memory pressure; the solid panel needs the colors of the other mode.
+    func color(_ level: SystemSample.Memory.Pressure.Level, onHero: Bool = false) -> Color {
+        let dark = dark != onHero
+        return switch level {
+        case .normal: Color(hex: dark ? 0x8DF0A5 : 0x0B7A34)
+        case .warning: Color(hex: dark ? 0xFFD54A : 0x9A6A00)
+        case .critical: Color(hex: dark ? 0xFF5D52 : 0xC4231A)
+        }
+    }
     /// Lighter accent for the second value of a chart.
     var soft: Color { accent.opacity(0.55) }
 

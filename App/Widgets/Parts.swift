@@ -46,6 +46,8 @@ struct LookView<Family: View, Chart: View, Side: View, Console: View>: View {
     var symbol = ""
     /// Label, value, unit and share (0...1) for widgets that are one row high.
     let strip: (label: String, value: String, unit: String, share: Double)
+    /// State in the title line of the Console look and as a dot in low widgets.
+    var status: (text: String, color: Color)?
     @ViewBuilder let family: Family
     @ViewBuilder let chart: Chart
     @ViewBuilder let side: Side
@@ -58,6 +60,7 @@ struct LookView<Family: View, Chart: View, Side: View, Console: View>: View {
         if m.h == 1 {
             HStack(spacing: m.text * 0.9) {
                 if m.title { Text(verbatim: strip.label).font(.system(size: m.text * 1.1, weight: .semibold)) }
+                if let status { Circle().fill(status.color).frame(width: m.text * 0.75) }
                 if m.w > 2 { Cells(value: strip.share, count: 20) } else { Spacer(minLength: 0) }
                 Figure(value: strip.value, unit: strip.unit, size: m.text * 1.9)
             }
@@ -96,8 +99,8 @@ struct LookView<Family: View, Chart: View, Side: View, Console: View>: View {
                         HStack(spacing: m.text * 0.6) {
                             Text(verbatim: title.lowercased()).font(.system(size: m.text * 1.15, weight: .bold)).layoutPriority(1)
                             Line().stroke(style.line, style: StrokeStyle(lineWidth: 2, dash: [2, 4])).frame(height: 2)
-                            Circle().fill(style.ok).frame(width: m.text * 0.6)
-                            Text(verbatim: "ok").foregroundStyle(style.ok).fixedSize()
+                            Circle().fill(status?.color ?? style.ok).frame(width: m.text * 0.6)
+                            Text(verbatim: status?.text ?? "ok").foregroundStyle(status?.color ?? style.ok).fixedSize()
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -159,12 +162,17 @@ struct Hero: View {
     let value: String
     var unit = ""
     var notes: [String] = []
+    /// Dot beside the label.
+    var status: Color?
     @Environment(\.metrics) private var m
     @Environment(\.style) private var style
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: label).fontWeight(.semibold)
+            HStack(spacing: m.text * 0.5) {
+                Text(verbatim: label).fontWeight(.semibold)
+                if let status { Spacer(minLength: 0); Circle().fill(status).frame(width: m.text * 0.75, height: m.text * 0.75) }
+            }
             HStack(alignment: .bottom) {
                 Figure(value: value, unit: unit, size: m.text * 4)
                 Spacer(minLength: 0)

@@ -5,6 +5,20 @@ import os
 /// One measurement of the computer. Values that could not be read are nil or empty.
 public struct SystemSample: Equatable, Sendable {
     public struct Memory: Equatable, Sendable {
+        /// How hard the system works to free memory.
+        public struct Pressure: Equatable, Sendable {
+            public enum Level: Int, Sendable { case normal = 1, warning = 2, critical = 4 }
+            /// 0...1, the part of the memory the system cannot hand out at once.
+            public var share: Double
+            public var level: Level
+
+            public init(share: Double, level: Level) {
+                self.share = share
+                self.level = level
+            }
+        }
+
+        public var pressure: Pressure?
         public var total = 0.0, wired = 0.0, apps = 0.0, compressed = 0.0, swap = 0.0
         public init() {}
         public var used: Double { wired + apps + compressed }
@@ -121,6 +135,11 @@ public actor SystemSampler {
         return nil
     }
 
+    private static func number(_ name: String) -> Int32? {
+        var value: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname(name, &value, &size, nil, 0) == 0 ? value : nil
+    }
+
     private func readMemory() -> SystemSample.Memory? {
         var info = vm_statistics64(), size = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.stride / MemoryLayout<integer_t>.stride)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -135,6 +154,10 @@ public actor SystemSampler {
         memory.compressed = Double(info.compressor_page_count) * page
         var swap = xsw_usage(), swapSize = MemoryLayout<xsw_usage>.size
         if sysctlbyname("vm.swapusage", &swap, &swapSize, nil, 0) == 0 { memory.swap = Double(swap.xsu_used) }
+        // The values behind the `memory_pressure` tool.
+        if let free = Self.number("kern.memorystatus_level"), let level = Self.number("kern.memorystatus_vm_pressure_level").flatMap({ SystemSample.Memory.Pressure.Level(rawValue: Int($0)) }) {
+            memory.pressure = .init(share: 1 - Double(min(max(free, 0), 100)) / 100, level: level)
+        }
         return memory
     }
 

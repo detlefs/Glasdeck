@@ -125,6 +125,16 @@
         }
       }
     },
+    "About Glasdeck…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über Glasdeck …"
+          }
+        }
+      }
+    },
     "Accent color" : {
       "localizations" : {
         "de" : {
@@ -776,6 +786,16 @@
         }
       }
     },
+    "Critical" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kritisch"
+          }
+        }
+      }
+    },
     "Customize page" : {
       "localizations" : {
         "de" : {
@@ -952,6 +972,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearbeiten …"
+          }
+        }
+      }
+    },
+    "Elevated" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erhöht"
           }
         }
       }
@@ -1462,6 +1492,16 @@
         }
       }
     },
+    "Memory pressure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherdruck"
+          }
+        }
+      }
+    },
     "Method" : {
       "localizations" : {
         "de" : {
@@ -1768,6 +1808,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine"
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
           }
         }
       }
@@ -2164,6 +2214,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tasten drücken …"
+          }
+        }
+      }
+    },
+    "Pressure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druck"
+          }
+        }
+      }
+    },
+    "Pressure (inside)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druck (innen)"
           }
         }
       }

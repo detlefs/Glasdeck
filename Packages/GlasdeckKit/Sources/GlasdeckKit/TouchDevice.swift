@@ -110,9 +110,13 @@ public final class TouchDevice {
     private func open() {
         openError = nil
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-        var matches: [[String: Any]] = [[kIOHIDDeviceUsagePageKey: kHIDPage_Digitizer, kIOHIDDeviceUsageKey: kHIDUsage_Dig_TouchScreen]]
+        // Mice are matched as well: many panels send their finger through a mouse interface.
+        // `attach` leaves out every mouse that does not belong to a touch screen.
+        var matches: [[String: Any]] = [
+            [kIOHIDDeviceUsagePageKey: kHIDPage_Digitizer, kIOHIDDeviceUsageKey: kHIDUsage_Dig_TouchScreen],
+            [kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Mouse],
+        ]
         if let panel {
-            matches.append([kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Mouse])
             for i in matches.indices {
                 matches[i][kIOHIDVendorIDKey] = panel.touchVendorID
                 matches[i][kIOHIDProductIDKey] = panel.touchProductID
@@ -156,6 +160,11 @@ public final class TouchDevice {
 
     private func attach(_ device: IOHIDDevice) {
         guard !interfaces.contains(where: { $0.device === device }) else { return }
+        let isTouchScreen = Self.isTouchScreen(device)
+        // The mouse of the user must never be seized.
+        guard panel != nil || isTouchScreen || siblings(of: device).contains(where: Self.isTouchScreen) else { return }
+        // The mouse interface may have been reported before its touch screen.
+        defer { if panel == nil, isTouchScreen { siblings(of: device).forEach(attach) } }
         let result = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
         guard result == kIOReturnSuccess else {
             log.error("cannot seize interface: 0x\(String(UInt32(bitPattern: result), radix: 16), privacy: .public)")
@@ -183,6 +192,20 @@ public final class TouchDevice {
         }, Unmanaged.passUnretained(self).toOpaque())
         IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetMain(), runLoopMode)
         updateState()
+    }
+
+    private static func isTouchScreen(_ device: IOHIDDevice) -> Bool {
+        IOHIDDeviceConformsTo(device, UInt32(kHIDPage_Digitizer), UInt32(kHIDUsage_Dig_TouchScreen))
+    }
+
+    /// Other matched interfaces of the same USB device.
+    private func siblings(of device: IOHIDDevice) -> [IOHIDDevice] {
+        func identity(_ device: IOHIDDevice) -> [Int]? {
+            let values = [kIOHIDLocationIDKey, kIOHIDVendorIDKey, kIOHIDProductIDKey].compactMap { IOHIDDeviceGetProperty(device, $0 as CFString) as? Int }
+            return values.count == 3 && values[0] != 0 ? values : nil
+        }
+        guard let manager, let own = identity(device), let all = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else { return [] }
+        return all.filter { $0 !== device && identity($0) == own }
     }
 
     private func detach(_ device: IOHIDDevice) {

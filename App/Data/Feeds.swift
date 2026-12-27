@@ -9,6 +9,7 @@ struct SystemData: Equatable {
     var cpu: [Double] = []
     var cores: [[Double]] = []
     var gpu: [Double] = []
+    var pressure: [SystemSample.Memory.Pressure] = []
     var received: [Double] = []
     var sent: [Double] = []
     /// Seconds since the start; widgets with a slower rate skip ticks.
@@ -47,12 +48,13 @@ final class SystemFeed {
     private func measure() async {
         let new = await sampler.sample(topics)
         guard !Task.isCancelled else { return }
-        func push(_ value: Double?, to list: inout [Double]) {
+        func push<T>(_ value: T?, to list: inout [T]) {
             if let value { list = (list + [value]).suffix(Self.historyLength) }
         }
         var next = data
         push(new.cpu, to: &next.cpu)
         push(new.gpu, to: &next.gpu)
+        push(new.memory?.pressure, to: &next.pressure)
         push(new.traffic?.received, to: &next.received)
         push(new.traffic?.sent, to: &next.sent)
         if !new.cores.isEmpty {
