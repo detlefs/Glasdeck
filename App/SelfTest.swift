@@ -97,6 +97,17 @@ enum SelfTest {
                 await wait(1)
                 print("shot 4")
                 await wait(1)
+                let soon = Int(Date.now.timeIntervalSince1970)
+                try? Data(#"{"five_hour": {"used_percentage": 42, "resets_at": \#(soon + 7000)}, "seven_day": {"used_percentage": 81, "resets_at": \#(soon + 200_000)}}"#.utf8).write(to: model.storage.folder.appending(path: ClaudeLimits.fileName))
+                profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
+                    [Widget(.claudeLimits, Placement(x: i * 4, y: 0, w: 4, h: 3), look: look), Widget(.claudeLimits, Placement(x: i * 4, y: 3, w: 2, h: 2), look: look), Widget(.claudeLimits, Placement(x: i * 4 + 2, y: 3, w: 2, h: 1), look: look)]
+                } + [Widget(.claudeSessions, Placement(x: 12, y: 0, w: 4, h: 3)), Widget(.claudeSessions, Placement(x: 12, y: 3, w: 3, h: 2))]
+                model.use(profile)
+                await wait(2)
+                check("Claude Code lists its sessions", model.claude.sessions?.isEmpty == false)
+                check("limits arrive", model.claude.limits?.fiveHours?.used == 0.42)
+                print("shot 5")
+                await wait(1)
                 exit(failed ? 1 : 0)
             }
             let middle = CGPoint(x: size.width / 2, y: size.height / 3)
@@ -259,6 +270,20 @@ enum SelfTest {
         await settle()
         let answer = try? await URLSession.shared.data(from: URL(string: server + "/hook")!).0
         check("the HTTP action sends its body", answer.map { String(decoding: $0, as: UTF8.self) } == "\"hello\"")
+        // A file link is refused, so the browser stays closed, but the tap has to arrive.
+        let hub = Connection(kind: .github, name: "Self-test")
+        if let github = model.addWidget(.github) {
+            model.widget(github, \.options.connection, default: nil).wrappedValue = hub.id
+            model.connections.simulate([Reading(id: "pulls", label: "pulls", value: "3", link: URL(string: "file:///nothing"))], for: hub)
+            await settle()
+            // The first row, below the title line.
+            if let place = model.profile.pages[model.page].widgets.last?.place {
+                let card = model.grid.card(place)
+                await tap(CGPoint(x: card.midX, y: card.minY + model.grid.unit * 0.6))
+            }
+            check("tap on a GitHub entry opens its link", { if case .failed = model.actions.results[github] { true } else { false } }())
+            model.deleteWidget(github)
+        } else { check("GitHub widget added", false) }
         for kind in [Widget.Kind.calendar, .reminders, .media, .note] { model.addWidget(kind) }
         if let note = model.profile.pages[page].widgets.last?.id { model.widget(note, \.options.text, default: "").wrappedValue = "Mülltonne rausstellen" }
         set { $0.kind = .app; $0.target = "/System/Applications/Calculator.app" }

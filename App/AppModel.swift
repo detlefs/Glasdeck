@@ -50,6 +50,7 @@ final class AppModel: NSObject, NSWindowDelegate {
     let calendar = CalendarFeed()
     let media = MediaFeed()
     let connections: ConnectionStore
+    let claude: ClaudeFeed
     @ObservationIgnored private(set) lazy var actions = ActionRunner(model: self)
     let storage: ProfileStorage
 
@@ -64,6 +65,7 @@ final class AppModel: NSObject, NSWindowDelegate {
     init(storage: ProfileStorage = .standard) {
         self.storage = storage
         connections = ConnectionStore(folder: storage.folder)
+        claude = ClaudeFeed(folder: storage.folder)
     }
 
     // MARK: - Display
@@ -280,6 +282,7 @@ final class AppModel: NSObject, NSWindowDelegate {
             guard widget.kind.connection != nil, let id = widget.options.connection else { return }
             needed[id, default: []].formUnion(widget.kind == .homeAssistant ? widget.options.entities : [])
         }
+        claude.needed = widgets.reduce(into: []) { $0.formUnion($1.kind == .claudeSessions ? .sessions : $1.kind == .claudeLimits ? .limits : []) }
         weather.cities = Set(widgets.compactMap { $0.kind == .weather ? $0.options.city : nil })
     }
 

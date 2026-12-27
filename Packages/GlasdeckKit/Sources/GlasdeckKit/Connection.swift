@@ -40,13 +40,16 @@ public struct Reading: Equatable, Sendable, Identifiable {
     public var share: Double?
     /// State of something that can be switched; nil if it cannot.
     public var isOn: Bool?
+    /// Web page with the details.
+    public var link: URL?
 
-    public init(id: String, label: String, value: String, share: Double? = nil, isOn: Bool? = nil) {
+    public init(id: String, label: String, value: String, share: Double? = nil, isOn: Bool? = nil, link: URL? = nil) {
         self.id = id
         self.label = label
         self.value = value
         self.share = share
         self.isOn = isOn
+        self.link = link
     }
 }
 
@@ -89,8 +92,10 @@ public struct ConnectionClient: Sendable {
             }
         case .proxmox: return try Self.proxmox(try await get("/api2/json/cluster/resources"))
         case .github:
-            async let reviews = count("is:open is:pr review-requested:@me"), own = count("is:open is:pr author:@me"), issues = count("is:open is:issue assignee:@me")
-            return try await [Reading(id: "reviews", label: "reviews", value: "\(reviews)"), Reading(id: "pulls", label: "pulls", value: "\(own)"), Reading(id: "issues", label: "issues", value: "\(issues)")]
+            async let reviews = search("reviews", "is:open is:pr review-requested:@me", page: "pulls")
+            async let own = search("pulls", "is:open is:pr author:@me", page: "pulls")
+            async let issues = search("issues", "is:open is:issue assignee:@me", page: "issues")
+            return try await [reviews, own, issues]
         case .claude: return try await claude(now)
         }
     }
@@ -158,9 +163,12 @@ public struct ConnectionClient: Sendable {
 
     // MARK: - GitHub
 
-    private func count(_ query: String) async throws -> Int {
+    /// Number of hits; the link opens the same search on the website.
+    private func search(_ id: String, _ query: String, page: String) async throws -> Reading {
         struct Answer: Decodable { var total_count: Int }
-        return try JSONDecoder().decode(Answer.self, from: try await get("/search/issues", query: [("q", query), ("per_page", "1")])).total_count
+        let count = try JSONDecoder().decode(Answer.self, from: try await get("/search/issues", query: [("q", query), ("per_page", "1")])).total_count
+        let link = URL(string: "https://github.com/\(page)")?.appending(queryItems: [URLQueryItem(name: "q", value: query)])
+        return Reading(id: id, label: id, value: "\(count)", link: link)
     }
 
     // MARK: - Claude

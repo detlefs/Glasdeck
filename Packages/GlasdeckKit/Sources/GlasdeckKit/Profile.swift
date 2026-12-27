@@ -10,7 +10,7 @@ import Foundation
 public struct Profile: Codable, Equatable, Sendable {
     public static let format = "glasdeck.profile"
     /// Versions 1 and 2 belonged to the HTML prototype and are not read.
-    public static let currentVersion = 4
+    public static let currentVersion = 5
 
     /// Wanted size of a grid cell in pixels.
     public var cell = CellGrid.defaultCell
@@ -124,7 +124,7 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable, CaseIterable, Identifiable {
         case cpu, gpu, memory, disk, network, temperature, processes
         case clock, weather, calendar, reminders, media, note, key
-        case homeAssistant, proxmox, github, claude
+        case homeAssistant, proxmox, github, claude, claudeSessions, claudeLimits
         public var id: Self { self }
     }
 

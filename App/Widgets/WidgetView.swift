@@ -36,6 +36,8 @@ struct WidgetView: View {
         case .reminders: RemindersWidget(widget: widget, title: title, feed: model.calendar)
         case .media: MediaWidget(title: title, feed: model.media)
         case .key: KeyWidget(widget: widget, model: model)
+        case .claudeSessions: ClaudeSessionsWidget(title: title, feed: model.claude)
+        case .claudeLimits: ClaudeLimitsWidget(widget: widget, title: title, feed: model.claude)
         case .homeAssistant, .proxmox, .github, .claude: ConnectionWidget(widget: widget, title: title, store: model.connections, actions: model.actions)
         }
     }

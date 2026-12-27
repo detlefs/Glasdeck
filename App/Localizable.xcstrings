@@ -105,6 +105,22 @@
         }
       }
     },
+    "%lld of %lld working" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld arbeiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld working"
+          }
+        }
+      }
+    },
     "%lld px" : {
       "localizations" : {
         "de" : {
@@ -121,6 +137,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Zelle = %@ MB"
+          }
+        }
+      }
+    },
+    "5 h" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 h"
+          }
+        }
+      }
+    },
+    "5 hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Stunden"
+          }
+        }
+      }
+    },
+    "7 d" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 T"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage"
           }
         }
       }
@@ -576,6 +632,36 @@
         }
       }
     },
+    "Claude Code does not list its sessions. It may need an update." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code listet seine Sessions nicht auf. Vielleicht braucht es ein Update."
+          }
+        }
+      }
+    },
+    "Claude Code hands the limits of Pro, Max and Ultra plans only to its status line. Put this entry into ~/.claude/settings.json in place of the current one. Your status line stays as it is." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code gibt die Limits von Pro-, Max- und Ultra-Abos nur an seine Statuszeile weiter. Trag diesen Eintrag in ~/.claude/settings.json anstelle des bisherigen ein. Deine Statuszeile bleibt, wie sie ist."
+          }
+        }
+      }
+    },
+    "Claude Code is not installed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code ist nicht installiert."
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -712,6 +798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbindungen bleiben auf diesem Mac. Sie sind nicht Teil des Profils, Tokens liegen im Schlüsselbund."
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
           }
         }
       }
@@ -1252,6 +1348,16 @@
         }
       }
     },
+    "Idle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit"
+          }
+        }
+      }
+    },
     "Import theme …" : {
       "localizations" : {
         "de" : {
@@ -1643,11 +1749,22 @@
       }
     },
     "Needs an Admin API key of an organization in the Claude Console. Personal accounts and claude.ai plans have none." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Braucht einen Admin-API-Key einer Organisation in der Claude Console. Einzelkonten und claude.ai-Abos haben keinen."
+          }
+        }
+      }
+    },
+    "Needs an Admin API key of an organization in the Claude Console. Personal accounts and claude.ai plans have none; for them there are the widgets Claude Sessions and Claude Limits." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Braucht einen Admin-API-Schlüssel einer Organisation in der Claude Console. Privatkonten und claude.ai-Abos haben keinen; für sie gibt es die Widgets Claude Sessions und Claude Limits."
           }
         }
       }
@@ -1762,6 +1879,16 @@
         }
       }
     },
+    "No sessions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Sessions"
+          }
+        }
+      }
+    },
     "No touch display found. Connect one or choose a display above. The main display is not available, because the dashboard would cover it." : {
       "localizations" : {
         "de" : {
@@ -1788,6 +1915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Werte"
+          }
+        }
+      }
+    },
+    "No values yet. The settings of this widget show how to connect the status line of Claude Code." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Werte. Die Einstellungen dieses Widgets zeigen, wie du die Statuszeile von Claude Code verbindest."
           }
         }
       }
@@ -1988,6 +2125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Website öffnen"
+          }
+        }
+      }
+    },
+    "Opens the page in the browser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Seite im Browser"
           }
         }
       }
@@ -2439,6 +2586,26 @@
         }
       }
     },
+    "Reset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
+    "Reset %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset %@"
+          }
+        }
+      }
+    },
     "Resolution" : {
       "localizations" : {
         "de" : {
@@ -2515,6 +2682,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kurzbefehl ausführen"
+          }
+        }
+      }
+    },
+    "Running Claude Code sessions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufende Claude-Code-Sessions"
           }
         }
       }
@@ -2705,6 +2882,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeigt das Icon der App, die die Aktion öffnet. Gibt es keines, erscheint das Symbol."
+          }
+        }
+      }
+    },
+    "Shows the sessions of Claude Code on this Mac. No token is needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Sessions von Claude Code auf diesem Mac. Ein Token ist nicht nötig."
           }
         }
       }
@@ -3179,6 +3366,26 @@
         }
       }
     },
+    "The status line is connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Statuszeile ist verbunden."
+          }
+        }
+      }
+    },
+    "The status line is connected. The values appear after the next answer of Claude Code." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Statuszeile ist verbunden. Die Werte erscheinen nach der nächsten Antwort von Claude Code."
+          }
+        }
+      }
+    },
     "The taps do not fit together. Tap the crosses again." : {
       "localizations" : {
         "de" : {
@@ -3459,6 +3666,16 @@
         }
       }
     },
+    "Usage of the subscription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbrauch des Abos"
+          }
+        }
+      }
+    },
     "Use the preview like the display" : {
       "localizations" : {
         "de" : {
@@ -3525,6 +3742,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volume"
+          }
+        }
+      }
+    },
+    "Waiting for you" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf dich"
           }
         }
       }
@@ -3655,6 +3882,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reserviert"
+          }
+        }
+      }
+    },
+    "Working" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitet"
           }
         }
       }

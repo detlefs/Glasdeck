@@ -37,7 +37,7 @@ struct CalendarWidget: View {
     }
 }
 
-private func rowCount(_ m: Metrics) -> Int { max(Int((Double(m.h) - (m.title ? 0.75 : 0.45)) / 0.42), 1) }
+func rowCount(_ m: Metrics) -> Int { max(Int((Double(m.h) - (m.title ? 0.75 : 0.45)) / 0.42), 1) }
 
 private struct Row: View {
     let color: Color, isActive: Bool, title: String, lead: String, trailing: String
@@ -59,7 +59,7 @@ private struct Row: View {
     }
 }
 
-private struct Empty: View {
+struct Empty: View {
     let text: LocalizedStringKey
     @Environment(\.style) private var style
 
@@ -176,6 +176,10 @@ struct ConnectionWidget: View {
                             row(reading, value: isOn ? String(localized: "On") : String(localized: "Off"), isOn: isOn)
                         }
                         .buttonStyle(.plain)
+                    } else if let link = reading.link {
+                        Button { open(link) } label: { row(reading, value: reading.value, isOn: false) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the page in the browser")
                     } else {
                         row(reading, value: reading.value, isOn: false)
                     }
@@ -207,6 +211,13 @@ struct ConnectionWidget: View {
         case (.claude, "month"): String(localized: "This month")
         default: reading.label
         }
+    }
+
+    private func open(_ link: URL) {
+        var action = Action()
+        action.kind = .url
+        action.target = link.absoluteString
+        actions.run(action, for: widget.id)
     }
 
     private func toggle(_ reading: Reading, _ connection: Connection) {

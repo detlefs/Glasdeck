@@ -69,7 +69,10 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
 
     @Test func github() async throws {
         MockServer.reset(["/search/issues": (200, #"{"total_count":7,"items":[]}"#)])
-        #expect(try await client(.github).read().map(\.value) == ["7", "7", "7"])
+        let readings = try await client(.github).read()
+        #expect(readings.map(\.value) == ["7", "7", "7"])
+        #expect(readings.map { $0.link?.path() } == ["/pulls", "/pulls", "/issues"])
+        #expect(readings[0].link?.query(percentEncoded: false) == "q=is:open is:pr review-requested:@me")
         #expect(MockServer.requests.count == 3 && MockServer.requests.allSatisfy { $0.url?.host() == "api.github.com" })
     }
 

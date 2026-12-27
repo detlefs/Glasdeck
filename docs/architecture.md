@@ -259,4 +259,6 @@ Project-level decisions (language, i18n, user widgets, distribution) are collect
 - How much memory and GPU time do many glass surfaces and web views need in continuous operation? First value (2026-12-26, page with three clocks, two of them with seconds): 154 MB, 1.4 % of one CPU core; GPU not measured.
 - GitHub Actions: macOS minutes of a private repository are billed. Set up now or when the repository goes public?
 
+Answered: Claude subscriptions have no API token. **Claude Sessions** runs `claude agents --json` every 5 s ([docs](https://code.claude.com/docs/en/agent-view)). **Claude Limits** reads the 5-hour and 7-day usage, which Claude Code hands only to its [status line](https://code.claude.com/docs/en/statusline): a small script in Application Support stores `rate_limits` and passes the input on to the user's own status line command. The user adds the entry to `~/.claude/settings.json`. The login token of Claude Code is never read; Anthropic [does not allow that](https://code.claude.com/docs/en/legal-and-compliance) for third-party apps.
+
 Answered: the Claude connection reads the cost of the current month from the [Usage and Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api). It needs an Admin API key of a Console organization; there is no official source for individual accounts and claude.ai plans.

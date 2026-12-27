@@ -111,6 +111,10 @@ struct WidgetInspector: View {
             }
         case .media:
             Section("Options") { Text("Shows what plays in Music or Spotify. macOS asks for the permission at the first command.").foregroundStyle(.secondary) }
+        case .claudeSessions:
+            Section("Options") { Text("Shows the sessions of Claude Code on this Mac. No token is needed.").foregroundStyle(.secondary) }
+        case .claudeLimits:
+            Section("Options") { ClaudeLimitsSetup(feed: model.claude) }
         case .homeAssistant, .proxmox, .github, .claude:
             Section("Options") {
                 if let kind = widget.kind.connection { ConnectionPicker(store: model.connections, kind: kind, id: bind(\.options.connection, nil)) }

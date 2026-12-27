@@ -151,7 +151,7 @@ private struct ConnectionEditor: View {
         case .homeAssistant: "Create a long-lived access token in Home Assistant under your profile › Security."
         case .proxmox: "Create an API token under Datacenter › Permissions › API Tokens and enter it as user@realm!name=secret. The role PVEAuditor is enough."
         case .github: "Create a fine-grained token under Settings › Developer settings. Read access to pull requests and issues is enough."
-        case .claude: "Needs an Admin API key of an organization in the Claude Console. Personal accounts and claude.ai plans have none."
+        case .claude: "Needs an Admin API key of an organization in the Claude Console. Personal accounts and claude.ai plans have none; for them there are the widgets Claude Sessions and Claude Limits."
         }
     }
 

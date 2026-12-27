@@ -109,6 +109,14 @@ final class ConnectionStore {
 
     func refresh(_ id: UUID) { restart(id) }
 
+    #if DEBUG
+    /// Values for the self-test in place of an answer from the server.
+    func simulate(_ readings: [Reading], for connection: Connection) {
+        list.append(connection)
+        states[connection.id] = .ready(readings)
+    }
+    #endif
+
     private func restart(_ id: UUID) {
         loops.removeValue(forKey: id)?.cancel()
         guard let connection = self[id], connection.isOn, let entities = needed[id] else { states[id] = nil; return }
