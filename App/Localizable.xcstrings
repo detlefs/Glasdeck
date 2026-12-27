@@ -105,6 +105,16 @@
         }
       }
     },
+    "%lld more. Type more to narrow them down." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld weitere. Tippe mehr ein, um sie einzugrenzen."
+          }
+        }
+      }
+    },
     "%lld of %lld working" : {
       "localizations" : {
         "de" : {
@@ -237,6 +247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktiv"
+          }
+        }
+      }
+    },
+    "Add app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App hinzufügen"
           }
         }
       }
@@ -672,6 +692,16 @@
         }
       }
     },
+    "Click a name to change it. An empty field shows the name from Home Assistant." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf einen Namen, um ihn zu ändern. Ein leeres Feld zeigt den Namen aus Home Assistant."
+          }
+        }
+      }
+    },
     "Click to add, or drag it onto the page" : {
       "localizations" : {
         "de" : {
@@ -992,6 +1022,16 @@
         }
       }
     },
+    "Dim at night" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachts abdunkeln"
+          }
+        }
+      }
+    },
     "Dimming: %@ %%" : {
       "localizations" : {
         "de" : {
@@ -1188,6 +1228,16 @@
         }
       }
     },
+    "From" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von"
+          }
+        }
+      }
+    },
     "General" : {
       "localizations" : {
         "de" : {
@@ -1201,6 +1251,16 @@
     "Glasdeck" : {
       "shouldTranslate" : false
     },
+    "Glasdeck may not press keys yet. Allow it in the settings under Connections." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glasdeck darf noch keine Tasten drücken. Erlaube es in den Einstellungen unter „Verbindungen“."
+          }
+        }
+      }
+    },
     "Glasdeck needs Input Monitoring to read the touch panel. Without it, macOS moves the mouse pointer instead." : {
       "localizations" : {
         "de" : {
@@ -1212,6 +1272,7 @@
       }
     },
     "Glasdeck needs the Accessibility permission for this." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1819,6 +1880,16 @@
         }
       }
     },
+    "Night" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nacht"
+          }
+        }
+      }
+    },
     "No connection. Trying again." : {
       "localizations" : {
         "de" : {
@@ -1835,6 +1906,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kein Display"
+          }
+        }
+      }
+    },
+    "No entity found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Entität gefunden"
           }
         }
       }
@@ -2746,6 +2827,16 @@
         }
       }
     },
+    "Second action" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zweite Aktion"
+          }
+        }
+      }
+    },
     "Sensors with warning limit" : {
       "localizations" : {
         "de" : {
@@ -2972,6 +3063,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status"
+          }
+        }
+      }
+    },
+    "Strength %@ %%" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stärke %@ %%"
           }
         }
       }
@@ -3222,6 +3323,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Verbindung funktioniert."
+          }
+        }
+      }
+    },
+    "The display shows the strength while you move the slider." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Display zeigt die Stärke, während du den Regler bewegst."
           }
         }
       }
@@ -3486,6 +3597,16 @@
         }
       }
     },
+    "This page appears by itself while one of these apps is in front. Afterwards the previous page returns." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite erscheint von selbst, solange eine dieser Apps im Vordergrund ist. Danach kommt die vorherige Seite zurück."
+          }
+        }
+      }
+    },
     "Thunderstorm" : {
       "localizations" : {
         "de" : {
@@ -3616,6 +3737,16 @@
         }
       }
     },
+    "Turn on Glasdeck in the list that opens. If it is missing there, add it with the plus button." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte Glasdeck in der Liste ein, die sich öffnet. Fehlt es dort, füge es über die Plus-Taste hinzu."
+          }
+        }
+      }
+    },
     "Turquoise" : {
       "localizations" : {
         "de" : {
@@ -3632,6 +3763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Widerrufen"
+          }
+        }
+      }
+    },
+    "Until" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis"
           }
         }
       }
@@ -3822,6 +3963,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KW %lld"
+          }
+        }
+      }
+    },
+    "When held" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Halten"
           }
         }
       }

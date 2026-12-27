@@ -83,6 +83,9 @@ public enum ProfileFile {
         profile.navigation.rotation = clamp(profile.navigation.rotation, 0...3600)
         profile.navigation.items = Array(profile.navigation.items.prefix(8))
         profile.theme = sanitize(profile.theme)
+        profile.night.start = clamp(profile.night.start, 0...1439)
+        profile.night.end = clamp(profile.night.end, 0...1439)
+        profile.night.strength = clamp(profile.night.strength, Night.strengthRange)
         var ids = Set<UUID>()
         func unique(_ id: UUID) -> UUID {
             let id = ids.contains(id) ? UUID() : id
@@ -96,6 +99,7 @@ public enum ProfileFile {
             page.background.dim = clamp(page.background.dim, 0...0.8)
             if (page.background.image?.count ?? 0) > maxImageBytes { throw ProfileError.tooLarge }
             page.widgets = Array(page.widgets.prefix(200))
+            page.apps = page.apps.prefix(20).map { String($0.prefix(200)) }
             for w in page.widgets.indices {
                 var widget = page.widgets[w]
                 widget.id = unique(widget.id)
@@ -106,6 +110,8 @@ public enum ProfileFile {
                 widget.options.warning = clamp(widget.options.warning, 30...120)
                 widget.options.text = String(widget.options.text.prefix(4000))
                 widget.options.entities = Array(widget.options.entities.prefix(50))
+                let chosen = Set(widget.options.entities)
+                widget.options.names = widget.options.names.filter { chosen.contains($0.key) && !$0.value.isEmpty }.mapValues { String($0.prefix(60)) }
                 widget.options.key.label = String(widget.options.key.label.prefix(60))
                 if (widget.options.key.image?.count ?? 0) > maxKeyImageBytes { throw ProfileError.tooLarge }
                 page.widgets[w] = widget

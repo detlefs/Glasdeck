@@ -37,6 +37,8 @@ final class AppModel: NSObject, NSWindowDelegate {
     private(set) var diagonalCorrection: Double?
     var showsDashboard = true { didSet { refresh() } }
     var showsTouchTest = false
+    /// Shows the dimming while its strength is being set, also during the day.
+    var showsNight = false
     private(set) var page = 0
     private(set) var history = History(Profile.initial)
     var settingsSection = SettingsView.Section.widgets
@@ -60,6 +62,11 @@ final class AppModel: NSObject, NSWindowDelegate {
     @ObservationIgnored private var profileKey: String?
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var rotation: Task<Void, Never>?
+    @ObservationIgnored private var appPages = AppPages()
+    /// Bundle identifier of the app in front.
+    @ObservationIgnored private var frontApp = ""
+    /// Page the settings showed when another app came to the front.
+    @ObservationIgnored private var editedPage: UUID?
     @ObservationIgnored private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "profile")
 
     init(storage: ProfileStorage = .standard) {
@@ -107,6 +114,11 @@ final class AppModel: NSObject, NSWindowDelegate {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let app = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier ?? ""
+            MainActor.assumeIsolated { self?.appCameToFront(app) }
+        }
+        frontApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
         touch.onNeedsPermission = { [weak self] in
             self?.settingsSection = .display
             self?.openSettings()
@@ -240,6 +252,9 @@ final class AppModel: NSObject, NSWindowDelegate {
         }
         profile.migrateGrid(size: canvas.size, sizeMM: canvas.mm)
         history = History(profile)
+        appPages = AppPages()
+        editedPage = nil
+        appCameToFront(frontApp)
     }
 
     var backups: [URL] {
@@ -257,17 +272,33 @@ final class AppModel: NSObject, NSWindowDelegate {
         scheduleRotation()
     }
 
-    /// Next page after a pause without a page change. Stands still while the settings are open.
+    /// Shows the page of the app, or goes back when the app has none.
+    func appCameToFront(_ app: String) {
+        let own = Bundle.main.bundleIdentifier
+        if frontApp == own, app != own, settingsAreOpen { editedPage = profile.pages[page].id }
+        frontApp = app
+        // Glasdeck itself changes nothing, except that the settings return to the page being edited.
+        let next = app == own ? editedPage : appPages.page(for: app, in: profile.pages, current: profile.pages[page].id)
+        if let index = profile.pages.firstIndex(where: { $0.id == next }), index != page {
+            withAnimation(.snappy(duration: 0.35)) { go(to: index) }
+        } else {
+            scheduleRotation()
+        }
+    }
+
+    /// Next page after a pause without a page change. Stands still while the settings are open
+    /// or the page belongs to the app in front, and leaves out the pages of other apps.
     private func scheduleRotation() {
         rotation?.cancel()
         let seconds = profile.navigation.rotation
-        guard seconds > 0, profile.pages.count > 1, target != nil, showsDashboard, !settingsAreOpen else { return }
+        guard seconds > 0, target != nil, showsDashboard, !settingsAreOpen, !profile.pages[page].apps.contains(frontApp),
+              let next = (1..<max(profile.pages.count, 1)).map({ (page + $0) % profile.pages.count }).first(where: { profile.pages[$0].apps.isEmpty }) else { return }
         rotation = Task {
             do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             while !touch.contacts.isEmpty {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
-            withAnimation(.snappy(duration: 0.35)) { go(to: (page + 1) % profile.pages.count) }
+            withAnimation(.snappy(duration: 0.35)) { go(to: next) }
         }
     }
 
@@ -316,6 +347,7 @@ final class AppModel: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         flush()
+        editedPage = nil
         // The window still counts as visible at this point.
         Task { updateFeeds() }
     }

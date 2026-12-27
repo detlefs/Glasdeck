@@ -7,11 +7,13 @@ struct KeyWidget: View {
     let model: AppModel
     @Environment(\.metrics) private var m
     @Environment(\.style) private var style
+    /// The second action has started; lifting the finger must not start the first one as well.
+    @State private var held = false
 
     var body: some View {
         let key = widget.options.key, result = model.actions.results[widget.id]
         let hasLabel = !key.label.isEmpty && m.w > 1 && m.h > 1
-        Button { model.actions.run(key.action, for: widget.id) } label: {
+        Button { if !held { model.actions.run(key.action, for: widget.id) } } label: {
             VStack(spacing: m.unit * 0.1) {
                 KeyPicture(key: key)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -24,8 +26,20 @@ struct KeyWidget: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(KeyStyle())
+        .buttonStyle(KeyStyle { held = false })
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.6, maximumDistance: 20).onEnded { _ in runHeld() },
+            isEnabled: key.heldAction.kind != .none
+        )
+        .accessibilityActions {
+            if key.heldAction.kind != .none { Button("Second action", action: runHeld) }
+        }
         .accessibilityLabel(Text(verbatim: key.label.isEmpty ? widget.displayTitle : key.label))
+    }
+
+    private func runHeld() {
+        held = true
+        model.actions.run(widget.options.key.heldAction, for: widget.id)
     }
 
     @ViewBuilder private func badge(_ result: ActionRunner.Result?) -> some View {
@@ -40,11 +54,14 @@ struct KeyWidget: View {
 }
 
 private struct KeyStyle: ButtonStyle {
+    let onPress: () -> Void
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.9 : 1)
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(.snappy(duration: 0.12), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, pressed in if pressed { onPress() } }
     }
 }
 

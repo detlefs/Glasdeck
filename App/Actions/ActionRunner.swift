@@ -17,7 +17,7 @@ final class ActionRunner {
         var errorDescription: String? {
             switch self {
             case .notSetUp: String(localized: "The action is not set up.")
-            case .notAllowed: String(localized: "Glasdeck needs the Accessibility permission for this.")
+            case .notAllowed: String(localized: "Glasdeck may not press keys yet. Allow it in the settings under Connections.")
             case let .message(text): text
             }
         }
@@ -119,9 +119,10 @@ final class ActionRunner {
 
     static var mayPressKeys: Bool { AXIsProcessTrusted() }
 
-    /// Shows the prompt of the system.
+    /// macOS ignores the request if it was denied recently, so the list is opened as well.
     static func requestKeyPermission() {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
     private func press(_ hotkey: Hotkey) throws {

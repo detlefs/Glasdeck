@@ -81,9 +81,22 @@ struct KeyPermission: View {
 
     var body: some View {
         Group {
-            if allowed { Text("allowed").foregroundStyle(.secondary) } else { Button("Allow access …") { ActionRunner.requestKeyPermission() } }
+            if allowed {
+                Text("allowed").foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .trailing) {
+                    Button("Allow access …") { ActionRunner.requestKeyPermission() }
+                    Text("Turn on Glasdeck in the list that opens. If it is missing there, add it with the plus button.").font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                }
+            }
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in allowed = ActionRunner.mayPressKeys }
+        // macOS does not report the change, and System Settings may stay in front.
+        .task {
+            while !Task.isCancelled {
+                allowed = ActionRunner.mayPressKeys
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
     }
 }
 
@@ -198,32 +211,58 @@ struct EntityPicker: View {
     let store: ConnectionStore
     let connection: UUID?
     @Binding var chosen: [String]
+    /// Own names by entity ID; nil where names are not shown.
+    var names: Binding<[String: String]>?
     var single = false
-    @State private var all: [Reading] = []
-    @State private var search = ""
+    /// nil until the connection has answered.
+    @State private var all: [Reading]?
+    @State var search = ""
     @State private var failure: String?
 
     var body: some View {
+        let matches = matches, limit = 30
         ForEach(chosen, id: \.self) { id in
+            let name = all?.first { $0.id == id }?.label ?? id
             LabeledContent {
                 Button("Remove", systemImage: "minus.circle") { chosen.removeAll { $0 == id } }.labelStyle(.iconOnly).buttonStyle(.plain)
-            } label: { Text(verbatim: all.first { $0.id == id }?.label ?? id) }
+            } label: {
+                if let names {
+                    TextField("Name", text: Binding { names.wrappedValue[id] ?? "" } set: { names.wrappedValue[id] = $0.isEmpty ? nil : $0 }, prompt: Text(verbatim: name))
+                        .labelsHidden()
+                        .multilineTextAlignment(.leading)
+                    Text(verbatim: id)
+                } else { Text(verbatim: name) }
+            }
         }
+        if names != nil, !chosen.isEmpty { Text("Click a name to change it. An empty field shows the name from Home Assistant.").foregroundStyle(.secondary) }
         TextField("Search entity", text: $search)
-        if let failure { Text(verbatim: failure).foregroundStyle(.orange) }
-        ForEach(matches) { entity in
+            // Not on the list of matches: an empty ForEach has no view that could start the task.
+            .task(id: connection) {
+                all = nil
+                failure = nil
+                guard let connection = store[connection] else { return }
+                do { all = try await store.client(connection).entities() } catch is CancellationError {} catch { failure = describe(error) }
+            }
+        if let failure {
+            Text(verbatim: failure).foregroundStyle(.orange)
+        } else if !search.isEmpty, matches.isEmpty, store[connection] != nil {
+            Text(all == nil ? "Loading …" : "No entity found").foregroundStyle(.secondary)
+        }
+        ForEach(matches.prefix(limit)) { entity in
             Button { chosen = single ? [entity.id] : chosen + [entity.id]; search = "" } label: {
                 HStack { Text(verbatim: entity.label); Text(verbatim: entity.id).foregroundStyle(.secondary) }
             }
             .buttonStyle(.plain)
         }
-        .task(id: connection) {
-            guard let connection = store[connection] else { return }
-            do { all = try await store.client(connection).entities(); failure = nil } catch { failure = describe(error) }
-        }
+        if matches.count > limit { Text("\(matches.count - limit) more. Type more to narrow them down.").foregroundStyle(.secondary) }
     }
 
+    /// Every word has to occur in the name or the ID, so "climate w600" works.
     private var matches: [Reading] {
-        search.isEmpty ? [] : Array(all.filter { !chosen.contains($0.id) && ($0.label.localizedStandardContains(search) || $0.id.localizedStandardContains(search)) }.prefix(8))
+        let words = search.split(separator: " ")
+        guard !words.isEmpty else { return [] }
+        return (all ?? []).filter { entity in
+            !chosen.contains(entity.id) && words.allSatisfy { (entity.label + " " + entity.id).localizedStandardContains($0) }
+        }
     }
 }

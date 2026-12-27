@@ -5,6 +5,8 @@ import SwiftUI
 struct Metrics: Equatable {
     let w: Int
     let h: Int
+    /// Exact height of the surface in units, for lists that fill it.
+    let height: Double
     let unit: Double
     /// Off if the user has hidden the title.
     var title = true
@@ -16,7 +18,7 @@ struct Metrics: Equatable {
 }
 
 extension EnvironmentValues {
-    @Entry var metrics = Metrics(w: 1, h: 1, unit: 100)
+    @Entry var metrics = Metrics(w: 1, h: 1, height: 1, unit: 100)
 }
 
 extension Double {

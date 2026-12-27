@@ -18,9 +18,9 @@ struct CalendarWidget: View {
                     Header(title: title, symbol: "calendar", trailing: context.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                     if events.isEmpty { Empty(text: "No events") } else {
                         ForEach(events.prefix(rowCount(m))) { event in row(event, now: context.date) }
-                        Spacer(minLength: 0)
                     }
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
             }
         }
     }
@@ -37,7 +37,8 @@ struct CalendarWidget: View {
     }
 }
 
-func rowCount(_ m: Metrics) -> Int { max(Int((Double(m.h) - (m.title ? 0.75 : 0.45)) / 0.42), 1) }
+/// Rows of a list that fit: each takes 0.33 units with a gap of 0.09 between them, the edges 0.34, the title line 0.29.
+func rowCount(_ m: Metrics) -> Int { max(Int((m.height + 0.09 - (m.title ? 0.63 : 0.34)) / 0.42), 1) }
 
 private struct Row: View {
     let color: Color, isActive: Bool, title: String, lead: String, trailing: String
@@ -95,9 +96,9 @@ struct RemindersWidget: View {
                         }
                         .frame(height: m.unit * 0.33)
                     }
-                    Spacer(minLength: 0)
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
     }
 }
@@ -184,9 +185,9 @@ struct ConnectionWidget: View {
                         row(reading, value: reading.value, isOn: false)
                     }
                 }
-                Spacer(minLength: 0)
             }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private func row(_ reading: Reading, value: String, isOn: Bool) -> some View {
@@ -209,7 +210,7 @@ struct ConnectionWidget: View {
         case (.github, "issues"): String(localized: "Issues for me")
         case (.claude, "today"): String(localized: "Today")
         case (.claude, "month"): String(localized: "This month")
-        default: reading.label
+        default: widget.options.names[reading.id].flatMap { $0.isEmpty ? nil : $0 } ?? reading.label
         }
     }
 

@@ -167,7 +167,7 @@ Status: decided
 - [x] tap and swipe with one finger
 - [x] multi-finger gestures, available to widgets that benefit from them; no global gestures (decided)
 - [x] long press on the page switcher opens the settings on the main display (decided)
-- [ ] long press as a second action of a key (later)
+- [x] long press as a second action of a key
 
 Limit of the hardware: the Xeneon Edge delivers only one finger on macOS, also after switching its input mode (tested on 2026-12-26). Every function must therefore be reachable with one finger; multi-finger gestures only help on other panels.
 

@@ -7,9 +7,7 @@ struct KeyInspector: View {
     let id: UUID
     @Binding var key: Key
     @State private var importsImage = false
-    @State private var importsApp = false
     @State private var imageFailed = false
-    @State private var shortcuts: [String] = []
 
     var body: some View {
         Section("Key") {
@@ -35,64 +33,85 @@ struct KeyInspector: View {
             key.image = data
         }
         Section("Action") {
-            Picker("When tapped", selection: $key.action.kind) {
-                ForEach(Action.Kind.allCases, id: \.self) { Text($0.name).tag($0) }
+            ActionEditor(title: "When tapped", model: model, id: id, action: $key.action) { app in
+                if key.label.isEmpty { key.label = app }
+                key.picture = .app
             }
-            settings
-            if key.action.kind != .none {
-                Button("Run now") { model.actions.run(key.action, for: id) }
-                if case let .failed(message) = model.actions.results[id] { Text(verbatim: message).foregroundStyle(.orange) }
-            }
+        }
+        Section("Second action") {
+            ActionEditor(title: "When held", model: model, id: id, action: $key.heldAction) { _ in }
+        }
+    }
+}
+
+/// Kind and settings of one action.
+private struct ActionEditor: View {
+    let title: LocalizedStringKey
+    let model: AppModel
+    /// Key that shows the result.
+    let id: UUID
+    @Binding var action: Action
+    let onApp: (String) -> Void
+    @State private var importsApp = false
+    @State private var shortcuts: [String] = []
+
+    var body: some View {
+        Picker(title, selection: $action.kind) {
+            ForEach(Action.Kind.allCases, id: \.self) { Text($0.name).tag($0) }
         }
         .fileImporter(isPresented: $importsApp, allowedContentTypes: [.application]) { result in
             guard case let .success(url) = result else { return }
-            key.action.target = url.path
-            if key.label.isEmpty { key.label = url.deletingPathExtension().lastPathComponent }
-            key.picture = .app
+            action.target = url.path
+            onApp(url.deletingPathExtension().lastPathComponent)
         }
         .fileDialogDefaultDirectory(.applicationDirectory)
+        settings
+        if action.kind != .none {
+            Button("Run now") { model.actions.run(action, for: id) }
+            if case let .failed(message) = model.actions.results[id] { Text(verbatim: message).foregroundStyle(.orange) }
+        }
     }
 
     @ViewBuilder private var settings: some View {
-        switch key.action.kind {
+        switch action.kind {
         case .none: EmptyView()
-        case .url: TextField("Address", text: $key.action.target, prompt: Text(verbatim: "https://example.com"))
+        case .url: TextField("Address", text: $action.target, prompt: Text(verbatim: "https://example.com"))
         case .app:
             LabeledContent("App") {
-                Text(verbatim: key.action.target.isEmpty ? "–" : URL(filePath: key.action.target).deletingPathExtension().lastPathComponent)
+                Text(verbatim: action.target.isEmpty ? "–" : URL(filePath: action.target).deletingPathExtension().lastPathComponent)
                 Button("Choose …") { importsApp = true }
             }
         case .shortcut:
-            Picker("Shortcut", selection: $key.action.target) {
-                if !shortcuts.contains(key.action.target) { Text(verbatim: key.action.target.isEmpty ? "–" : key.action.target).tag(key.action.target) }
+            Picker("Shortcut", selection: $action.target) {
+                if !shortcuts.contains(action.target) { Text(verbatim: action.target.isEmpty ? "–" : action.target).tag(action.target) }
                 ForEach(shortcuts, id: \.self) { Text(verbatim: $0).tag($0) }
             }
             .task { shortcuts = await Self.shortcutNames() }
         case .hotkey:
-            LabeledContent("Hotkey") { HotkeyField(hotkey: $key.action.hotkey) }
+            LabeledContent("Hotkey") { HotkeyField(hotkey: $action.hotkey) }
             LabeledContent("Permission") { KeyPermission() }
         case .shell:
-            TextField("Command", text: $key.action.target, axis: .vertical).font(.body.monospaced())
+            TextField("Command", text: $action.target, axis: .vertical).font(.body.monospaced())
             Text("Runs in zsh. Glasdeck asks once before a new command runs for the first time.").foregroundStyle(.secondary)
         case .http:
-            Picker("Method", selection: $key.action.method) {
+            Picker("Method", selection: $action.method) {
                 ForEach(["", "POST", "PUT", "PATCH", "DELETE"], id: \.self) { Text(verbatim: $0.isEmpty ? "GET" : $0).tag($0) }
             }
-            TextField("Address", text: $key.action.target, prompt: Text(verbatim: "https://example.com/hook"))
-            if !key.action.method.isEmpty { TextField("Body", text: $key.action.body, axis: .vertical).font(.body.monospaced()) }
+            TextField("Address", text: $action.target, prompt: Text(verbatim: "https://example.com/hook"))
+            if !action.method.isEmpty { TextField("Body", text: $action.body, axis: .vertical).font(.body.monospaced()) }
         case .homeAssistant:
-            ConnectionPicker(store: model.connections, kind: .homeAssistant, id: $key.action.connection)
-            TextField("Service", text: $key.action.method, prompt: Text(verbatim: "light.toggle"))
-            EntityPicker(store: model.connections, connection: key.action.connection, chosen: Binding(get: { key.action.target.isEmpty ? [] : [key.action.target] }, set: { chosen in
-                key.action.target = chosen.first ?? ""
-                if key.action.method.isEmpty { key.action.method = "homeassistant.toggle" }
+            ConnectionPicker(store: model.connections, kind: .homeAssistant, id: $action.connection)
+            TextField("Service", text: $action.method, prompt: Text(verbatim: "light.toggle"))
+            EntityPicker(store: model.connections, connection: action.connection, chosen: Binding(get: { action.target.isEmpty ? [] : [action.target] }, set: { chosen in
+                action.target = chosen.first ?? ""
+                if action.method.isEmpty { action.method = "homeassistant.toggle" }
             }), single: true)
         case .media:
-            Picker("Command", selection: $key.action.media) {
+            Picker("Command", selection: $action.media) {
                 ForEach(Action.Media.allCases, id: \.self) { Text($0.name).tag($0) }
             }
         case .page:
-            Picker("Page", selection: $key.action.page) {
+            Picker("Page", selection: $action.page) {
                 Text(verbatim: "–").tag(UUID?.none)
                 ForEach(model.profile.pages) { Text(verbatim: $0.name).tag(Optional($0.id)) }
             }

@@ -29,6 +29,13 @@ struct DashboardView: View {
 
                     NavigationBar(model: model, grid: grid)
                 }
+                // ponytail: darkens the picture, not the backlight; that needs DDC, which macOS offers no public way to.
+                TimelineView(.everyMinute) { context in
+                    let dark = model.showsNight || profile.night.isDark(at: context.date)
+                    Color.black.opacity(dark ? profile.night.strength : 0).animation(.easeInOut(duration: 1), value: dark)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             .frame(width: size.width, height: size.height)
             .clipped()
@@ -97,7 +104,7 @@ extension CellGrid {
 
     func metrics(_ place: Placement) -> Metrics {
         let units = units(place)
-        return Metrics(w: units.w, h: units.h, unit: unit)
+        return Metrics(w: units.w, h: units.h, height: card(place).height / unit, unit: unit)
     }
 
     /// Smallest size of a widget in cells.

@@ -11,7 +11,7 @@ struct WidgetView: View {
     var body: some View {
         let style = Style(theme, accent: widget.accent, tint: widget.tint)
         let unit = metrics.unit
-        let metrics = Metrics(w: metrics.w, h: metrics.h, unit: unit, title: widget.showsTitle)
+        let metrics = Metrics(w: metrics.w, h: metrics.h, height: metrics.height, unit: unit, title: widget.showsTitle)
         content
             .font(.system(size: metrics.text).monospacedDigit())
             .lineLimit(1)

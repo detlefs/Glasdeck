@@ -14,9 +14,9 @@ struct ClaudeSessionsWidget: View {
                 Header(title: title, symbol: symbol, trailing: sessions.isEmpty ? nil : String(localized: "\(busy) of \(sessions.count) working"))
                 if sessions.isEmpty { Empty(text: "No sessions") } else {
                     ForEach(sessions.prefix(rowCount(m))) { row($0) }
-                    Spacer(minLength: 0)
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
         } else {
             switch feed.problem {
             case nil: Unavailable(title: title, symbol: symbol, message: "Loading …")

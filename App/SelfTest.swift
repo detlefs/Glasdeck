@@ -53,6 +53,10 @@ enum SelfTest {
                 await wait(1)
                 print("info settings window is key:", NSApp.keyWindow?.windowNumber == model.visibleSettingsWindow)
                 await editorChecks(model, check)
+                model.edit { $0.night.isOn = true; $0.pages[0].apps = ["com.apple.Safari", "test.missing"] }
+                if let key = model.addWidget(.key) { model.widget(key, \.options.key.heldAction, default: Action()).wrappedValue.kind = .media }
+                // Page 1 with its apps.
+                model.go(to: 0)
                 // One picture of each section; the numbers are the rows of the sidebar.
                 if let window = NSApp.windows.first(where: { $0.windowNumber == model.visibleSettingsWindow }) {
                     print("settings window:", window.windowNumber)
@@ -107,6 +111,25 @@ enum SelfTest {
                 check("Claude Code lists its sessions", model.claude.sessions?.isEmpty == false)
                 check("limits arrive", model.claude.limits?.fiveHours?.used == 0.42)
                 print("shot 5")
+                await wait(1)
+                let hub = Connection(kind: .github, name: "Self-test")
+                var linked = Widget.Options()
+                linked.connection = hub.id
+                model.edit { profile in
+                    // Every height from the smallest one up, with and without a title.
+                    profile.pages[0].widgets = [7, 8, 9, 10, 7].enumerated().map { i, h in
+                        var widget = Widget(.github, Placement(x: i * 12, y: 0, w: 11, h: h), options: linked)
+                        widget.showsTitle = i < 4
+                        return widget
+                    }
+                }
+                model.connections.simulate((1...6).map { Reading(id: "row \($0)", label: "Row \($0)", value: "\($0)") }, for: hub)
+                await wait(1)
+                print("shot 6")
+                await wait(1)
+                model.edit { $0.night.isOn = true; ($0.night.start, $0.night.end) = (0, 1439) }
+                await wait(1.5)
+                print("shot 7")
                 await wait(1)
                 exit(failed ? 1 : 0)
             }
@@ -170,8 +193,36 @@ enum SelfTest {
             check("long press on the dots opens the settings", model.visibleSettingsWindow != nil)
             print("settings window:", model.visibleSettingsWindow ?? -1)
             check("and does not turn the page", model.page == 2)
+            // The settings are open on page 3. Another app opens its page, and Glasdeck returns to the edited one.
+            let own = Bundle.main.bundleIdentifier ?? "", unchanged = model.profile
+            model.edit { $0.pages[1].apps = ["test.browser"] }
+            model.appCameToFront(own)
+            model.appCameToFront("test.browser")
+            check("an app brings up its page", model.page == 1)
+            model.appCameToFront(own)
+            check("the settings return to the edited page", model.page == 2)
+            model.appCameToFront("test.browser")
+            model.appCameToFront("test.other")
+            check("an app without a page leads back", model.page == 2)
+            // A real change of the app in front, reported by macOS.
+            if let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first {
+                let front = NSWorkspace.shared.frontmostApplication
+                model.edit { $0.pages[0].apps = ["com.apple.finder"] }
+                NSWorkspace.shared.open(finder.bundleURL ?? URL(filePath: "/"))
+                await wait(1.2)
+                check("the Finder brings up its page", model.page == 0)
+                front?.activate()
+                await wait(0.8)
+            }
+            while model.history.canUndo { model.undo() }
+            check("undo removes the apps", model.profile == unchanged)
+            model.go(to: 2)
             await profileChecks(model, check)
-            await actionChecks(model, check, tap: tap, swipe: { await swipe(from: $0, by: 600) })
+            await actionChecks(model, check, tap: tap, hold: { point in
+                for _ in 0..<90 { fingers([point]); await wait(0.01) }
+                fingers([])
+                await wait(0.6)
+            }, swipe: { await swipe(from: $0, by: 600) })
             print("touch panel:", model.touch.state)
             if let shots = CommandLine.arguments.firstIndex(of: "--hold").map({ CommandLine.arguments[$0 + 1] }).flatMap(Double.init) {
                 for page in [0, 3, model.profile.pages.count - 2, model.profile.pages.count - 1] { model.go(to: page); await wait(shots) }
@@ -220,7 +271,7 @@ enum SelfTest {
     }
 
     /// Needs the mock server of the self-test script.
-    private static func actionChecks(_ model: AppModel, _ check: (String, Bool) -> Void, tap: (CGPoint) async -> Void, swipe: (CGPoint) async -> Void) async {
+    private static func actionChecks(_ model: AppModel, _ check: (String, Bool) -> Void, tap: (CGPoint) async -> Void, hold: (CGPoint) async -> Void, swipe: (CGPoint) async -> Void) async {
         model.addPage()
         guard let key = model.addWidget(.key) else { check("key added", false); return }
         func set(_ change: (inout Action) -> Void) {
@@ -240,6 +291,19 @@ enum SelfTest {
         await tap(keyCenter)
         check("tap on a key switches the page", model.page == 0)
         model.go(to: page)
+        // Tap: page 1, hold: the last page but one.
+        var second = Action()
+        second.kind = .page
+        second.page = model.profile.pages[page - 1].id
+        model.widget(key, \.options.key.heldAction, default: Action()).wrappedValue = second
+        await settle()
+        await hold(keyCenter)
+        check("holding a key runs only the second action", model.page == page - 1)
+        model.go(to: page)
+        await settle()
+        await tap(keyCenter)
+        check("a tap still runs the first action", model.page == 0)
+        model.go(to: page)
         set { $0.kind = .url; $0.target = "file:///System/Applications/Calculator.app" }
         model.actions.run(model.profile.pages[page].widgets[0].options.key.action, for: key)
         await settle()
@@ -255,9 +319,21 @@ enum SelfTest {
             check("and not in the file", try !String(contentsOf: model.storage.folder.appending(path: "connections.json"), encoding: .utf8).contains("selftest"))
             check("entities are listed", try await model.connections.client(connection).entities().count == 2)
         } catch { check("connection: \(error)", false) }
+        // Two matches take more room than the line that says there are none.
+        let pickers = ["e t", "nothing"].map { search in
+            NSHostingView(rootView: VStack { EntityPicker(store: model.connections, connection: connection.id, chosen: .constant([]), search: search) }.frame(width: 400))
+        }
+        let window = NSWindow(contentRect: NSRect(x: -5000, y: -5000, width: 400, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSStackView(views: pickers)
+        window.orderBack(nil)
+        await settle()
+        check("the search finds entities", pickers[0].fittingSize.height > pickers[1].fittingSize.height + 10)
+        window.close()
         guard let home = model.addWidget(.homeAssistant) else { check("widget added", false); return }
         model.widget(home, \.options.connection, default: nil).wrappedValue = connection.id
         model.widget(home, \.options.entities, default: []).wrappedValue = ["light.desk", "sensor.battery"]
+        model.widget(home, \.options.names, default: [:]).wrappedValue = ["sensor.battery": "Akku Keller"]
         await settle()
         func lamp() -> Bool? { if case let .ready(list) = model.connections.states[connection.id] { list.first { $0.id == "light.desk" }?.isOn } else { nil } }
         check("values arrive", lamp() == false)

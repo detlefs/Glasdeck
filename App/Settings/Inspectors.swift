@@ -118,7 +118,7 @@ struct WidgetInspector: View {
         case .homeAssistant, .proxmox, .github, .claude:
             Section("Options") {
                 if let kind = widget.kind.connection { ConnectionPicker(store: model.connections, kind: kind, id: bind(\.options.connection, nil)) }
-                if widget.kind == .homeAssistant { EntityPicker(store: model.connections, connection: widget.options.connection, chosen: bind(\.options.entities, [])) }
+                if widget.kind == .homeAssistant { EntityPicker(store: model.connections, connection: widget.options.connection, chosen: bind(\.options.entities, []), names: bind(\.options.names, [:])) }
             }
         }
     }
@@ -278,6 +278,7 @@ struct PageInspector: View {
     let model: AppModel
     @State private var importsImage = false
     @State private var imageFailed = false
+    @State private var importsApp = false
 
     var body: some View {
         let index = model.page, page = model.profile.pages[index]
@@ -290,6 +291,29 @@ struct PageInspector: View {
                 }
             } header: {
                 Text("Page").font(.headline)
+            }
+            Section("Apps") {
+                ForEach(page.apps, id: \.self) { app in
+                    let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)
+                    LabeledContent {
+                        Button("Remove", systemImage: "minus.circle") { bind(\.apps).wrappedValue.removeAll { $0 == app } }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    } label: {
+                        Label { Text(verbatim: url?.deletingPathExtension().lastPathComponent ?? app) } icon: {
+                            if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20) } else { Image(systemName: "app.dashed") }
+                        }
+                    }
+                }
+                Menu("Add app") {
+                    ForEach(runningApps(without: page.apps), id: \.id) { app in Button { add(app.id) } label: { Text(verbatim: app.name) } }
+                    Divider()
+                    Button("Choose …") { importsApp = true }
+                }
+                .fileImporter(isPresented: $importsApp, allowedContentTypes: [.application]) { result in
+                    if case let .success(url) = result, let app = Bundle(url: url)?.bundleIdentifier { add(app) }
+                }
+                .fileDialogDefaultDirectory(.applicationDirectory)
+                Text("This page appears by itself while one of these apps is in front. Afterwards the previous page returns.").foregroundStyle(.secondary)
             }
             Section("Background") {
                 Picker("Kind", selection: bind(\.background.kind)) {
@@ -336,6 +360,23 @@ struct PageInspector: View {
             guard let data = ImageFile.scaled(url, to: pixels, as: .jpeg) else { imageFailed = true; return }
             imageFailed = false
             bind(\.background.image).wrappedValue = data
+        }
+    }
+
+    private func runningApps(without chosen: [String]) -> [(id: String, name: String)] {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap { app in app.bundleIdentifier.map { ($0, app.localizedName ?? $0) } }
+            .filter { !chosen.contains($0.0) }
+            .sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
+    }
+
+    /// An app belongs to one page only.
+    private func add(_ app: String) {
+        let index = model.page
+        model.edit { profile in
+            for i in profile.pages.indices { profile.pages[i].apps.removeAll { $0 == app } }
+            profile.pages[index].apps.append(app)
         }
     }
 

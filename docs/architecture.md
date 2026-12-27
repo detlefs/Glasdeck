@@ -73,7 +73,7 @@ The dashboard and the settings UI are separate front ends of the same core. Sugg
 | Edits layout | never | yes: drag/resize on a live preview, inspector, undo/redo, keyboard shortcuts |
 | Uses the core | observes profile and data topics | reads and changes the profile |
 
-- **Pages:** a profile holds several pages (dashboards); the dashboard switches by swipe, by the dots of the navigation bar, by an action key ("switch page") or by optional auto-rotation. The navigation bar can carry small widgets (CPU, RAM, temperature, network, clock) left and right of the dots.
+- **Pages:** a profile holds several pages (dashboards); the dashboard switches by swipe, by the dots of the navigation bar, by an action key ("switch page") by optional auto-rotation, or by the app in front: a page can name apps (bundle identifiers, `NSWorkspace.didActivateApplicationNotification`, no permission needed) and is shown while one of them is active; afterwards the previous page returns, unless the page was turned by hand. The navigation bar can carry small widgets (CPU, RAM, temperature, network, clock) left and right of the dots.
 - **Live sync:** both windows observe the same `ProfileStore`, so every change shows up on the dashboard at once. Closing the settings window leaves the dashboard running.
 - **Profile file:** `glasdeck.profile` (display, nav bar, theme, pages) is the unit of export/import and backup – the same format the core stores per display.
 - Inspired by Fremkit's admin (live page in the middle, pages and widget library on the left, inspector on the right, screen dialog for grid and nav bar), but as a native window.
@@ -112,7 +112,9 @@ How it works:
 
 **Several fingers:** the Xeneon Edge delivers one finger on macOS. Tested on 2026-12-26 with real fingers: the app sets the input mode (feature report `0x21`) to multi-input, the panel accepts the command, but still sends only report 7 of the mouse interface; the multitouch interface stays silent. Taps land about 15 points (2 mm) from their target. The touch layer nevertheless passes on a list of contacts, so widgets can offer multi-finger gestures on panels that deliver them. Every function must also work with one finger.
 
-**Long press on the page switcher** opens the settings window on the main display.
+**Long press on the page switcher** opens the settings window on the main display. **Long press on a key** (0.6 s) runs its second action; lifting the finger then does not run the first one.
+
+**Night dimming** (off by default, stored in the profile) lays a black layer over the dashboard between two times of day. It darkens the picture, not the backlight: macOS has no public way to control the brightness of external displays (DDC).
 
 Adopted code keeps its copyright notice; the projects are listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
@@ -173,7 +175,7 @@ de.example.cpu/
 ### 3.5 Action Engine (Stream Deck style)
 
 - A key widget binds to an action instance `{ actionId, settings }`; the key shows icon, title and state (toggle/multi-state), all of which the action can update.
-- Built-in actions: open URL/app/file (`NSWorkspace`), hotkey (`CGEvent`, needs the **Accessibility** permission), shell command (explicit confirmation on first run), HTTP request (credentials from a connection), media control, switch page, Home Assistant service call. Candidates for later: MQTT publish, multi-action, a second action on long press.
+- Built-in actions: open URL/app/file (`NSWorkspace`), hotkey (`CGEvent`, needs the **Accessibility** permission), shell command (explicit confirmation on first run), HTTP request (credentials from a connection), media control, switch page, Home Assistant service call. A key can have a second action on long press. Candidates for later: MQTT publish, multi-action.
 - **Shortcut action:** runs `shortcuts run "<name>"`; the editor lists the names from `shortcuts list`.
 - **Key picture** (`src`): `app` = original icon of the entered app (`NSWorkspace.icon(forFile:)`), `sym` = built-in symbol, `img` = uploaded image, rasterized to max. 256 px and stored in the profile. Unknown app icons fall back to the symbol.
 - **Custom actions** in version 1 go through Apple Shortcuts or shell commands. A plugin protocol, possibly compatible with Elgato Stream Deck plugins (WebSocket, as OpenDeck does), is evaluated later.

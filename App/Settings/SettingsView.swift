@@ -29,7 +29,6 @@ struct SettingsView: View {
             .navigationTitle(Text(verbatim: model.profile.pages[model.page].name))
             .navigationSubtitle("Page \(model.page + 1) of \(model.profile.pages.count)")
         }
-        .onChange(of: model.page) { selection = nil }
     }
 
     private var editor: some View {
@@ -198,6 +197,7 @@ extension AppModel {
         edit { profile in
             var copy = profile.pages[index]
             copy.id = UUID()
+            copy.apps = []
             copy.name = String(localized: "\(copy.name) copy")
             for i in copy.widgets.indices { copy.widgets[i].id = UUID() }
             profile.pages.insert(copy, at: index + 1)

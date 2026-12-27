@@ -18,6 +18,7 @@ public struct Profile: Codable, Equatable, Sendable {
     public var cellMM: Double?
     public var navigation = Navigation()
     public var theme = Theme()
+    public var night = Night()
     public var pages: [Page] = []
 
     public init(pages: [Page]) { self.pages = pages }
@@ -45,6 +46,30 @@ public struct Navigation: Codable, Equatable, Sendable {
     /// Seconds until the next page is shown automatically; 0 turns it off.
     public var rotation = 0
     public var items = [Item(gauge: .cpu, side: .left), Item(gauge: .memory, side: .left), Item(gauge: .clock, side: .right)]
+}
+
+/// Darkens the dashboard every day between two times.
+public struct Night: Codable, Equatable, Sendable {
+    public static let strengthRange = 0.1...0.9
+
+    public var isOn = false
+    /// Minutes since midnight. The end can be on the next day.
+    public var start = 22 * 60
+    public var end = 7 * 60
+    public var strength = 0.6
+
+    public init() {}
+
+    /// - Parameter minute: minutes since midnight.
+    public func isDark(at minute: Int) -> Bool {
+        guard isOn else { return false }
+        return start <= end ? minute >= start && minute < end : minute >= start || minute < end
+    }
+
+    public func isDark(at date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        return isDark(at: (time.hour ?? 0) * 60 + (time.minute ?? 0))
+    }
 }
 
 public struct Theme: Codable, Equatable, Sendable {
@@ -97,11 +122,32 @@ public struct Page: Codable, Equatable, Sendable, Identifiable {
     public var name: String
     public var background = Background()
     public var widgets: [Widget] = []
+    /// Bundle identifiers of the apps that bring up this page when they are in front.
+    public var apps: [String] = []
 
     public init(name: String, background: Background = Background(), widgets: [Widget] = []) {
         self.name = name
         self.background = background
         self.widgets = widgets
+    }
+}
+
+/// Chooses the page when another app comes to the front.
+public struct AppPages: Sendable {
+    /// Page opened for an app, and the one to go back to.
+    private var opened: (page: UUID, before: UUID)?
+
+    public init() {}
+
+    /// Returns nil when the current page stays.
+    public mutating func page(for app: String, in pages: [Page], current: UUID) -> UUID? {
+        if pages.contains(where: { $0.id == current && $0.apps.contains(app) }) { return nil }
+        // Someone who has turned the page in the meantime is not sent back.
+        let before = opened?.page == current ? opened?.before : nil
+        opened = nil
+        guard let own = pages.first(where: { $0.apps.contains(app) }) else { return before }
+        opened = (own.id, before ?? current)
+        return own.id
     }
 }
 
@@ -172,6 +218,8 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         /// Widgets of third-party systems: the connection, and what to show from it.
         public var connection: UUID?
         public var entities: [String] = []
+        /// Own names by entity ID; without one, the name from Home Assistant is shown.
+        public var names: [String: String] = [:]
         /// Key
         public var key = Key()
 
@@ -201,6 +249,8 @@ public struct Key: Codable, Equatable, Sendable {
     /// PNG, at most 256 pixels wide.
     public var image: Data?
     public var action = Action()
+    /// Runs when the key is held.
+    public var heldAction = Action()
 
     public init() {}
 }
@@ -252,7 +302,7 @@ extension KeyedDecodingContainer {
 }
 
 extension Profile {
-    private enum CodingKeys: String, CodingKey { case format, version, cell, cellMM, navigation, theme, pages }
+    private enum CodingKeys: String, CodingKey { case format, version, cell, cellMM, navigation, theme, night, pages }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -261,6 +311,7 @@ extension Profile {
         if try c.decodeIfPresent(Int.self, forKey: .version) == 3 { cellMM = try c.decodeIfPresent(Double.self, forKey: .cellMM) ?? 20 }
         try c.read(.navigation, into: &navigation)
         try c.read(.theme, into: &theme)
+        try c.read(.night, into: &night)
         try c.read(.pages, into: &pages)
     }
 
@@ -273,6 +324,7 @@ extension Profile {
         try c.encode(cell, forKey: .cell)
         try c.encode(navigation, forKey: .navigation)
         try c.encode(theme, forKey: .theme)
+        try c.encode(night, forKey: .night)
         try c.encode(pages, forKey: .pages)
     }
 }
@@ -300,6 +352,17 @@ extension Theme {
     }
 }
 
+extension Night {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        try c.read(.isOn, into: &isOn)
+        try c.read(.start, into: &start)
+        try c.read(.end, into: &end)
+        try c.read(.strength, into: &strength)
+    }
+}
+
 extension Page {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -308,6 +371,7 @@ extension Page {
         try c.read(.name, into: &name)
         try c.read(.background, into: &background)
         try c.read(.widgets, into: &widgets)
+        try c.read(.apps, into: &apps)
     }
 }
 
@@ -353,6 +417,7 @@ extension Widget.Options {
         try c.read(.lists, into: &lists)
         try c.read(.connection, into: &connection)
         try c.read(.entities, into: &entities)
+        try c.read(.names, into: &names)
         try c.read(.key, into: &key)
     }
 }
@@ -366,6 +431,7 @@ extension Key {
         try c.read(.symbol, into: &symbol)
         try c.read(.image, into: &image)
         try c.read(.action, into: &action)
+        try c.read(.heldAction, into: &heldAction)
     }
 }
 

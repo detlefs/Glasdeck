@@ -25,6 +25,7 @@ struct DisplaySettings: View {
                 }
                 Toggle("Show dashboard", isOn: Bindable(model).showsDashboard)
             }
+            Section("Night") { night }
             Section("Touch") { touch }
             Section("General") { GeneralSettings(update: model.update) }
         }
@@ -47,6 +48,28 @@ struct DisplaySettings: View {
             ForEach(Set([20, 30, 40, 60, 80, 120, model.profile.cell]).sorted(), id: \.self) { Text("\(Int($0)) px").tag($0) }
         }
         LabeledContent("Grid", value: "\(grid.columns) × \(grid.rows)")
+    }
+
+    @ViewBuilder private var night: some View {
+        Toggle("Dim at night", isOn: model.binding(\.night.isOn))
+        if model.profile.night.isOn {
+            DatePicker("From", selection: time(\.night.start), displayedComponents: .hourAndMinute)
+            DatePicker("Until", selection: time(\.night.end), displayedComponents: .hourAndMinute)
+            Slider(value: model.binding(\.night.strength), in: Night.strengthRange, step: 0.05) {
+                Text("Strength \(model.profile.night.strength.percent) %")
+            } onEditingChanged: { model.showsNight = $0 }
+            Text("The display shows the strength while you move the slider.").foregroundStyle(.secondary)
+        }
+    }
+
+    /// Minutes since midnight as a time of today.
+    private func time(_ path: WritableKeyPath<Profile, Int>) -> Binding<Date> {
+        let minutes = model.binding(path), calendar = Calendar.autoupdatingCurrent
+        return Binding {
+            calendar.date(bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60, second: 0, of: .now) ?? .now
+        } set: {
+            minutes.wrappedValue = calendar.component(.hour, from: $0) * 60 + calendar.component(.minute, from: $0)
+        }
     }
 
     @ViewBuilder private var touch: some View {

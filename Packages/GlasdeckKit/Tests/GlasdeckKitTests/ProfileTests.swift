@@ -14,6 +14,52 @@ struct ProfileTests {
          {"kind": "key", "place": {"x": 0, "y": 0, "w": 1, "h": 1}, "options": {"key": {"label": "Go", "action": {"kind": "shell", "target": "true"}}}}]}]}
     """.utf8)
 
+    @Test func entityNames() throws {
+        var widget = Widget(.homeAssistant, Placement(x: 0, y: 0, w: 5, h: 5))
+        widget.options.entities = ["sensor.a", "sensor.b"]
+        widget.options.names = ["sensor.a": String(repeating: "x", count: 99), "sensor.b": "", "sensor.gone": "old"]
+        var page = Page(name: "p")
+        page.widgets = [widget]
+        let read = try ProfileFile.decode(ProfileFile.encode(Profile(pages: [page])))
+        #expect(read.pages[0].widgets[0].options.names == ["sensor.a": String(repeating: "x", count: 60)])
+    }
+
+    @Test func night() throws {
+        var night = Night()
+        #expect(!night.isDark(at: 0))
+        night.isOn = true
+        #expect([22 * 60, 0, 7 * 60 - 1].allSatisfy { night.isDark(at: $0) })
+        #expect([7 * 60, 12 * 60, 22 * 60 - 1].allSatisfy { !night.isDark(at: $0) })
+        (night.start, night.end) = (60, 120)
+        #expect(night.isDark(at: 60) && !night.isDark(at: 120) && !night.isDark(at: 0))
+        // Older files have neither the night nor a second action; wrong values are limited.
+        let old = try ProfileFile.decode(Data(#"{"format": "glasdeck.profile", "version": 5, "pages": [{"widgets": [{"kind": "key", "place": {"x":0,"y":0,"w":2,"h":2}, "options": {"key": {"label": "a"}}}]}]}"#.utf8))
+        #expect(old.night == Night() && old.pages[0].widgets[0].options.key.heldAction.kind == .none)
+        let wrong = try ProfileFile.decode(Data(#"{"format": "glasdeck.profile", "version": 5, "night": {"start": -5, "end": 9999, "strength": 1}, "pages": [{}]}"#.utf8))
+        #expect(wrong.night.start == 0 && wrong.night.end == 1439 && wrong.night.strength == 0.9)
+        #expect(try ProfileFile.decode(ProfileFile.encode(wrong)) == wrong)
+    }
+
+    @Test func pagesOfApps() throws {
+        var pages = ["Desk", "Safari", "Mail", "Other"].map { Page(name: $0) }
+        pages[1].apps = ["safari", "chrome"]
+        pages[2].apps = ["mail"]
+        #expect(try ProfileFile.decode(ProfileFile.encode(Profile(pages: pages))).pages == pages)
+        var follow = AppPages(), page = 0
+        func activate(_ app: String) -> Int {
+            if let id = follow.page(for: app, in: pages, current: pages[page].id) { page = pages.firstIndex { $0.id == id }! }
+            return page
+        }
+        #expect(activate("finder") == 0)
+        #expect(activate("safari") == 1 && activate("chrome") == 1)
+        // From one app page to the next, the way back stays the same.
+        #expect(activate("mail") == 2 && activate("finder") == 0)
+        // Turned by hand: stays there, and is the page to go back to.
+        #expect(activate("safari") == 1)
+        page = 3
+        #expect(activate("finder") == 3 && activate("mail") == 2 && activate("finder") == 3)
+    }
+
     @Test func readsVersion3() throws {
         let profile = try ProfileFile.decode(Self.version3)
         #expect(profile.cellMM == 18 && profile.cell == 40 && profile.navigation.size == .large && profile.navigation.rotation == 30)
