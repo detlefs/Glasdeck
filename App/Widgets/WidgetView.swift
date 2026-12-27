@@ -4,14 +4,14 @@ import SwiftUI
 /// A widget on its surface. The size comes from the grid, not from the content.
 struct WidgetView: View {
     let widget: Widget
-    let place: Placement
-    let unit: Double
+    let metrics: Metrics
     let theme: Theme
     let model: AppModel
 
     var body: some View {
         let style = Style(theme, accent: widget.accent, tint: widget.tint)
-        let metrics = Metrics(w: place.w, h: place.h, unit: unit)
+        let unit = metrics.unit
+        let metrics = Metrics(w: metrics.w, h: metrics.h, unit: unit, title: widget.showsTitle)
         content
             .font(.system(size: metrics.text).monospacedDigit())
             .lineLimit(1)

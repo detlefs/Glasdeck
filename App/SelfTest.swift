@@ -72,16 +72,20 @@ enum SelfTest {
             if CommandLine.arguments.contains("--looks") {
                 var options = Widget.Options()
                 options.city = City(name: "Berlin", latitude: 52.52, longitude: 13.41)
-                model.edit { profile in
-                    profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
+                var profile = model.profile
+                profile.cellMM = 20
+                profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
                         [Widget(.weather, Placement(x: i * 6, y: 0, w: 4, h: 3), look: look, options: options), Widget(.clock, Placement(x: i * 6 + 4, y: 0, w: 2, h: 2), look: look),
                          Widget(.cpu, Placement(x: i * 6, y: 3, w: 2, h: 2), look: look), Widget(.memory, Placement(x: i * 6 + 2, y: 3, w: 2, h: 2), look: look), Widget(.disk, Placement(x: i * 6 + 4, y: 2, w: 2, h: 3), look: look)]
-                    }
                 }
+                model.use(profile)
                 await wait(4)
                 if case .ready = model.weather.states[options.city!] { check("live weather arrives", true) } else { check("live weather arrives", false) }
                 for (i, theme) in Theme.presets.enumerated() where i > 0 {
-                    model.edit { $0.theme = theme }
+                    model.edit { profile in
+                        profile.theme = theme
+                        for w in profile.pages[0].widgets.indices { profile.pages[0].widgets[w].showsTitle = i < 3 }
+                    }
                     await wait(1)
                     print("shot", i)
                     await wait(1)
@@ -180,17 +184,19 @@ enum SelfTest {
         try? await Task.sleep(for: .milliseconds(600))
         func place(_ id: UUID) -> Placement? { model.profile.pages[model.page].widgets.first { $0.id == id }?.place }
         guard let frame = frames["edit-\(clock)"], let before = place(clock) else { check("clock is shown in the preview", false); return }
-        let cell = CGSize(width: frame.width / Double(before.w), height: frame.height / Double(before.h))
-        await drag("edit-\(clock)", by: CGSize(width: cell.width * 9, height: cell.height * 2))
-        check("dragging moves a widget", place(clock) == Placement(x: before.x + 9, y: before.y + 2, w: before.w, h: before.h))
-        await drag("resize-\(clock)", by: CGSize(width: cell.width * 2, height: cell.height))
-        check("the handle resizes it", place(clock).map { $0.w == before.w + 2 && $0.h == before.h + 1 } == true)
+        // The frame is the card, which is smaller than its cells.
+        let grid = model.grid, scale = frame.width / grid.card(before).width
+        let cell = CGSize(width: grid.cellWidth * scale, height: grid.cellHeight * scale)
+        await drag("edit-\(clock)", by: CGSize(width: cell.width * 32, height: cell.height * 7))
+        check("dragging moves a widget", place(clock) == Placement(x: before.x + 32, y: before.y + 7, w: before.w, h: before.h))
+        await drag("resize-\(clock)", by: CGSize(width: cell.width * 5, height: cell.height * 3))
+        check("the handle resizes it", place(clock).map { $0.w == before.w + 5 && $0.h == before.h + 3 } == true)
         let steps = model.history
         model.undo()
-        check("a drag is one undo step", place(clock) == Placement(x: before.x + 9, y: before.y + 2, w: before.w, h: before.h))
+        check("a drag is one undo step", place(clock) == Placement(x: before.x + 32, y: before.y + 7, w: before.w, h: before.h))
         model.redo()
         check("redo brings it back", model.history.value == steps.value)
-        await drag("edit-\(cpu)", by: CGSize(width: cell.width * 6, height: 0))
+        await drag("edit-\(cpu)", by: CGSize(width: cell.width * 20, height: 0))
         let a = place(clock)!, b = place(cpu)!
         check("widgets never overlap", !a.overlaps(b))
     }

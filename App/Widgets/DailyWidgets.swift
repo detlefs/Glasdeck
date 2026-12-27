@@ -37,7 +37,7 @@ struct CalendarWidget: View {
     }
 }
 
-private func rowCount(_ m: Metrics) -> Int { max(Int((Double(m.h) - 0.75) / 0.42), 1) }
+private func rowCount(_ m: Metrics) -> Int { max(Int((Double(m.h) - (m.title ? 0.75 : 0.45)) / 0.42), 1) }
 
 private struct Row: View {
     let color: Color, isActive: Bool, title: String, lead: String, trailing: String

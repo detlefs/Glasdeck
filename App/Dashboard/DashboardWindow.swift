@@ -6,6 +6,10 @@ import SwiftUI
 final class DashboardPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    /// AppKit draws Liquid Glass dull, without refraction and edge light, in windows that are not active.
+    /// Private method: there is no public one, and if it ever goes away the glass is only dull again.
+    @objc(_hasActiveAppearance) private func hasActiveAppearance() -> Bool { true }
 }
 
 /// The panel is never key, so the first tap has to count.

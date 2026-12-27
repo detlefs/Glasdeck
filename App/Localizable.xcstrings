@@ -105,6 +105,16 @@
         }
       }
     },
+    "%lld px" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld px"
+          }
+        }
+      }
+    },
     "1 cell = %@ MB" : {
       "localizations" : {
         "de" : {
@@ -455,7 +465,18 @@
         }
       }
     },
+    "Cell size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zellgröße"
+          }
+        }
+      }
+    },
     "Cell size: %lld mm" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2574,6 +2595,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uhrzeit als Text anzeigen"
+          }
+        }
+      }
+    },
+    "Show title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel anzeigen"
           }
         }
       }

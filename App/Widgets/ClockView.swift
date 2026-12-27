@@ -19,10 +19,14 @@ struct ClockView: View {
                 if h == 1 {
                     strip(now)
                 } else {
-                    switch widget.look {
-                    case .family: family(now)
-                    case .orbit: orbit(now)
-                    case .console: console(now)
+                    VStack(alignment: .leading, spacing: metrics.gap) {
+                        // The time speaks for itself, so only a title of the user is shown.
+                        if widget.look != .console, !widget.title.isEmpty { Header(title: widget.title, symbol: widget.kind.symbol) }
+                        switch widget.look {
+                        case .family: family(now)
+                        case .orbit: orbit(now)
+                        case .console: console(now)
+                        }
                     }
                 }
             }
@@ -125,7 +129,7 @@ struct ClockView: View {
 
     private func console(_ now: Date) -> some View {
         VStack(alignment: .leading, spacing: unit * 0.075) {
-            if h > 2 {
+            if metrics.title {
                 HStack {
                     Text(verbatim: widget.displayTitle.lowercased()).fontWeight(.bold)
                     Rectangle().fill(style.line).frame(height: 2)

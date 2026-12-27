@@ -15,7 +15,7 @@ public enum ProfileFile {
     static let maxImageBytes = 3_000_000
     static let maxKeyImageBytes = 400_000
 
-    private struct Header: Decodable {
+    fileprivate struct Header: Decodable {
         var format: String?
         var version: Int?
     }
@@ -24,7 +24,7 @@ public enum ProfileFile {
 
     public static func decode(_ data: Data) throws -> Profile {
         try checkHeader(data, format: Profile.format, version: Profile.currentVersion)
-        // Older versions are migrated here, step by step.
+        // Version 3 is converted by `Profile.migrateGrid`, which needs the display.
         return try sanitize(parse(Profile.self, data))
     }
 
@@ -79,7 +79,7 @@ public enum ProfileFile {
     static func sanitize(_ profile: Profile) throws -> Profile {
         var profile = profile
         guard (1...50).contains(profile.pages.count) else { throw ProfileError.damaged("pages") }
-        profile.cellMM = clamp(profile.cellMM, CellGrid.cellRange)
+        profile.cell = clamp(profile.cell, CellGrid.cellRange)
         profile.navigation.rotation = clamp(profile.navigation.rotation, 0...3600)
         profile.navigation.items = Array(profile.navigation.items.prefix(8))
         profile.theme = sanitize(profile.theme)
@@ -102,7 +102,7 @@ public enum ProfileFile {
                 widget.title = String(widget.title.prefix(60))
                 widget.rate = clamp(widget.rate, 1...60)
                 widget.tint = widget.tint.map { clamp($0, 0...1) }
-                widget.place = Placement(x: clamp(widget.place.x, 0...99), y: clamp(widget.place.y, 0...99), w: clamp(widget.place.w, 1...99), h: clamp(widget.place.h, 1...99))
+                widget.place = Placement(x: clamp(widget.place.x, 0...999), y: clamp(widget.place.y, 0...999), w: clamp(widget.place.w, 1...999), h: clamp(widget.place.h, 1...999))
                 widget.options.warning = clamp(widget.options.warning, 30...120)
                 widget.options.text = String(widget.options.text.prefix(4000))
                 widget.options.entities = Array(widget.options.entities.prefix(50))
@@ -161,7 +161,11 @@ public struct ProfileStorage: Sendable {
         if files.fileExists(atPath: url.path) {
             let backups = backupFolder(key), day = now.formatted(.iso8601.year().month().day())
             try files.createDirectory(at: backups, withIntermediateDirectories: true)
-            let backup = backups.appending(path: "\(day).json")
+            var backup = backups.appending(path: "\(day).json")
+            // The last state in an older format is always kept as well.
+            if let version = try? JSONDecoder().decode(ProfileFile.Header.self, from: Data(contentsOf: url)).version, version < Profile.currentVersion {
+                backup = backups.appending(path: "\(day) (format \(version)).json")
+            }
             if !files.fileExists(atPath: backup.path) {
                 try files.copyItem(at: url, to: backup)
                 for old in try self.backups(key).dropFirst(Self.keptBackups) { try files.removeItem(at: old) }

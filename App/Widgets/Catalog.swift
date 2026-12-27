@@ -85,6 +85,7 @@ extension Widget.Kind {
         }
     }
 
+    /// In units, see `CellGrid.unit`.
     var size: (w: Int, h: Int) {
         switch self {
         case .cpu, .gpu, .memory, .processes: (4, 5)
@@ -98,6 +99,7 @@ extension Widget.Kind {
         }
     }
 
+    /// In units.
     var minimum: (w: Int, h: Int) {
         switch self {
         case .cpu, .gpu, .memory, .disk, .network, .temperature, .clock, .weather, .note: (2, 1)
@@ -171,7 +173,7 @@ extension Profile {
         }
         var seconds = Widget.Options()
         seconds.showsSeconds = true
-        return Profile(pages: [
+        var profile = Profile(pages: [
             Page(name: "System", widgets: row(.family, [(.cpu, 4, nil), (.gpu, 4, nil), (.memory, 4, nil), (.disk, 3, nil), (.network, 3, nil)])),
             Page(name: "Orbit", background: Background(motif: .sunset), widgets: row(.orbit, [(.cpu, 4, 0xC9F27B), (.gpu, 4, 0xB9ADFF), (.memory, 4, 0xFF9EC0), (.disk, 3, 0xFFC861), (.network, 3, 0x5FE0D0)])),
             Page(name: "Console", background: Background(motif: .graphite), widgets: row(.console, [(.cpu, 4, nil), (.gpu, 4, nil), (.memory, 4, nil), (.processes, 3, nil), (.network, 3, nil)])),
@@ -185,5 +187,8 @@ extension Profile {
                 Widget(.disk, Placement(x: 14, y: 4, w: 4, h: 1)),
             ]),
         ])
+        // Laid out on cells of 20 mm; `migrateGrid` fits them to the display.
+        profile.cellMM = 20
+        return profile
     }
 }

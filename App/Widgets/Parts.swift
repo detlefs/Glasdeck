@@ -1,11 +1,13 @@
 import GlasdeckKit
 import SwiftUI
 
-/// Size of a widget; everything inside is derived from the cell.
+/// Size of a widget in units (about 20 mm), not in cells; everything inside is derived from it.
 struct Metrics: Equatable {
     let w: Int
     let h: Int
     let unit: Double
+    /// Off if the user has hidden the title.
+    var title = true
 
     var text: Double { unit * 0.145 }
     var gap: Double { unit * 0.09 }
@@ -55,20 +57,27 @@ struct LookView<Family: View, Chart: View, Side: View, Console: View>: View {
     var body: some View {
         if m.h == 1 {
             HStack(spacing: m.text * 0.9) {
-                Text(verbatim: strip.label).font(.system(size: m.text * 1.1, weight: .semibold))
+                if m.title { Text(verbatim: strip.label).font(.system(size: m.text * 1.1, weight: .semibold)) }
                 if m.w > 2 { Cells(value: strip.share, count: 20) } else { Spacer(minLength: 0) }
                 Figure(value: strip.value, unit: strip.unit, size: m.text * 1.9)
             }
         } else {
             switch widget.look {
             case .family:
-                VStack(alignment: .leading, spacing: m.gap) {
-                    if m.mid { Header(title: title, symbol: symbol) }
+                let full = VStack(alignment: .leading, spacing: m.gap) {
+                    Header(title: title, symbol: symbol)
                     family
+                }
+                if m.mid { full } else {
+                    // In low widgets the title only goes when the values need its space.
+                    ViewThatFits(in: .vertical) {
+                        full
+                        VStack(alignment: .leading, spacing: m.gap) { family }
+                    }
                 }
             case .orbit:
                 VStack(alignment: .leading, spacing: m.gap) {
-                    if m.mid { Text(verbatim: title).font(.system(size: m.text * 1.15, weight: .semibold)) }
+                    if m.title { Text(verbatim: title).font(.system(size: m.text * 1.15, weight: .semibold)) }
                     let wide = Double(m.w) >= Double(m.h) * 1.3
                     let layout = wide ? AnyLayout(HStackLayout(spacing: m.unit * 0.25)) : AnyLayout(VStackLayout(alignment: .leading, spacing: m.unit * 0.12))
                     layout {
@@ -83,13 +92,15 @@ struct LookView<Family: View, Chart: View, Side: View, Console: View>: View {
                 }
             case .console:
                 VStack(alignment: .leading, spacing: m.unit * 0.075) {
-                    HStack(spacing: m.text * 0.6) {
-                        Text(verbatim: title.lowercased()).font(.system(size: m.text * 1.15, weight: .bold)).layoutPriority(1)
-                        Line().stroke(style.line, style: StrokeStyle(lineWidth: 2, dash: [2, 4])).frame(height: 2)
-                        Circle().fill(style.ok).frame(width: m.text * 0.6)
-                        Text(verbatim: "ok").foregroundStyle(style.ok)
+                    if m.title {
+                        HStack(spacing: m.text * 0.6) {
+                            Text(verbatim: title.lowercased()).font(.system(size: m.text * 1.15, weight: .bold)).layoutPriority(1)
+                            Line().stroke(style.line, style: StrokeStyle(lineWidth: 2, dash: [2, 4])).frame(height: 2)
+                            Circle().fill(style.ok).frame(width: m.text * 0.6)
+                            Text(verbatim: "ok").foregroundStyle(style.ok).fixedSize()
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
                     console
                 }
                 .fontDesign(.monospaced)
@@ -112,13 +123,15 @@ struct Header: View {
     @Environment(\.style) private var style
 
     var body: some View {
-        HStack(spacing: m.text * 0.5) {
-            Image(systemName: symbol).foregroundStyle(style.accent)
-            Text(verbatim: title).fontWeight(.semibold)
-            Spacer(minLength: 0)
-            if let trailing { Text(verbatim: trailing).font(.system(size: m.text * 0.92)).foregroundStyle(style.muted) }
+        if m.title {
+            HStack(spacing: m.text * 0.5) {
+                Image(systemName: symbol).foregroundStyle(style.accent)
+                Text(verbatim: title).fontWeight(.semibold)
+                Spacer(minLength: 0)
+                if let trailing { Text(verbatim: trailing).font(.system(size: m.text * 0.92)).foregroundStyle(style.muted) }
+            }
+            .font(.system(size: m.text * 1.15))
         }
-        .font(.system(size: m.text * 1.15))
     }
 }
 

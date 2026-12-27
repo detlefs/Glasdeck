@@ -30,3 +30,6 @@ LOCALIZATION_PREFERS_STRING_CATALOGS = YES
 // Permissions: texts for the system prompts and what the hardened runtime allows.
 INFOPLIST_FILE = Config/Info.plist
 CODE_SIGN_ENTITLEMENTS = Config/Glasdeck.entitlements
+
+// App icon, an Icon Composer document in App/.
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon

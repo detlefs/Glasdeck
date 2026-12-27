@@ -42,8 +42,9 @@ struct DisplaySettings: View {
                 model.setDiagonal(diagonal)
                 diagonal = model.diagonalCorrection
             }
-        Slider(value: model.binding(\.cellMM), in: CellGrid.cellRange, step: 1) {
-            Text("Cell size: \(Int(model.profile.cellMM)) mm")
+        Picker("Cell size", selection: model.gridBinding(\.cell)) {
+            // Sizes that divide common displays without a remainder, plus one from an imported profile.
+            ForEach(Set([20, 30, 40, 60, 80, 120, model.profile.cell]).sorted(), id: \.self) { Text("\(Int($0)) px").tag($0) }
         }
         LabeledContent("Grid", value: "\(grid.columns) × \(grid.rows)")
     }

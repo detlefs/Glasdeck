@@ -84,7 +84,21 @@ final class AppModel: NSObject, NSWindowDelegate {
     private(set) var canvas = (size: CGSize(width: 2560, height: 720), mm: PhysicalSize.fromDiagonal(KnownPanel.xeneonEdge.diagonalInches, pixels: CGSize(width: 2560, height: 720)))
 
     var grid: CellGrid {
-        CellGrid(size: canvas.size, sizeMM: canvas.mm, cellMM: profile.cellMM, navigation: profile.navigation.size)
+        profile.grid(size: canvas.size, sizeMM: canvas.mm)
+    }
+
+    /// For settings that change the grid: the pages keep their look.
+    func gridBinding<Value>(_ path: WritableKeyPath<Profile, Value>) -> Binding<Value> {
+        Binding { self.profile[keyPath: path] } set: { value in
+            self.edit { $0.changeGrid(size: self.canvas.size, sizeMM: self.canvas.mm) { $0[keyPath: path] = value } }
+        }
+    }
+
+    /// Replaces the profile by one from a file.
+    func use(_ profile: Profile) {
+        var profile = profile
+        profile.migrateGrid(size: canvas.size, sizeMM: canvas.mm)
+        edit { $0 = profile }
     }
 
     func start() {
@@ -209,8 +223,6 @@ final class AppModel: NSObject, NSWindowDelegate {
         notice = nil
         page = 0
         var profile = Profile.initial
-        // Version 0.1 kept the cell size in the preferences.
-        if let cell = UserDefaults.standard.object(forKey: "cellMM.\(key)") as? Double { profile.cellMM = cell }
         do {
             switch try storage.load(key) {
             case let .profile(stored): profile = stored
@@ -224,6 +236,7 @@ final class AppModel: NSObject, NSWindowDelegate {
             profileKey = nil
             notice = .notSaved(error.localizedDescription)
         }
+        profile.migrateGrid(size: canvas.size, sizeMM: canvas.mm)
         history = History(profile)
     }
 

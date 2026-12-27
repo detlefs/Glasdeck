@@ -10,9 +10,12 @@ import Foundation
 public struct Profile: Codable, Equatable, Sendable {
     public static let format = "glasdeck.profile"
     /// Versions 1 and 2 belonged to the HTML prototype and are not read.
-    public static let currentVersion = 3
+    public static let currentVersion = 4
 
-    public var cellMM = CellGrid.defaultCell
+    /// Wanted size of a grid cell in pixels.
+    public var cell = CellGrid.defaultCell
+    /// Only set in profiles from before version 4, until `migrateGrid` has converted them.
+    public var cellMM: Double?
     public var navigation = Navigation()
     public var theme = Theme()
     public var pages: [Page] = []
@@ -132,6 +135,7 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
     public var place: Placement
     /// Empty: the name of the widget kind.
     public var title = ""
+    public var showsTitle = true
     public var look = Look.family
     /// Seconds between two updates of the view.
     public var rate = 1
@@ -248,12 +252,13 @@ extension KeyedDecodingContainer {
 }
 
 extension Profile {
-    private enum CodingKeys: String, CodingKey { case format, version, cellMM, navigation, theme, pages }
+    private enum CodingKeys: String, CodingKey { case format, version, cell, cellMM, navigation, theme, pages }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(pages: [])
-        try c.read(.cellMM, into: &cellMM)
+        try c.read(.cell, into: &cell)
+        if try c.decodeIfPresent(Int.self, forKey: .version) == 3 { cellMM = try c.decodeIfPresent(Double.self, forKey: .cellMM) ?? 20 }
         try c.read(.navigation, into: &navigation)
         try c.read(.theme, into: &theme)
         try c.read(.pages, into: &pages)
@@ -262,8 +267,10 @@ extension Profile {
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(Self.format, forKey: .format)
-        try c.encode(Self.currentVersion, forKey: .version)
-        try c.encode(cellMM, forKey: .cellMM)
+        // Not converted yet: the placements still belong to the old grid.
+        try c.encode(cellMM == nil ? Self.currentVersion : 3, forKey: .version)
+        try c.encodeIfPresent(cellMM, forKey: .cellMM)
+        try c.encode(cell, forKey: .cell)
         try c.encode(navigation, forKey: .navigation)
         try c.encode(theme, forKey: .theme)
         try c.encode(pages, forKey: .pages)
@@ -323,6 +330,7 @@ extension Widget {
         self.init(try c.decode(Kind.self, forKey: .kind), try c.decode(Placement.self, forKey: .place))
         try c.read(.id, into: &id)
         try c.read(.title, into: &title)
+        try c.read(.showsTitle, into: &showsTitle)
         try c.read(.look, into: &look)
         try c.read(.rate, into: &rate)
         try c.read(.accent, into: &accent)

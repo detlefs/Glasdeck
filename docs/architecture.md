@@ -9,7 +9,7 @@ user-placeable widgets on macOS 26 and later:
 
 - **Info widgets** – CPU, temperatures, memory, disk, network, clock, processes, …
 - **Action widgets** – Stream Deck style keys that trigger actions and can show state.
-- **Grid layout** – widgets are placed and resized on a grid derived from the physical size of the connected display.
+- **Grid layout** – widgets are placed and resized on a fine grid of cells measured in pixels.
 - **Extensible** – users build widgets without code or write them in HTML/JS; custom actions run through Apple Shortcuts or shell commands.
 - **Themeable** – one shared design schema (tokens), exportable and importable.
 
@@ -43,6 +43,7 @@ The HTML prototypes in `prototype/` are the visual and functional reference and 
 | CPU/GPU temperature | [no supported API](https://developer.apple.com/forums/thread/743133); tools read it through private IOKit calls (`IOHIDEventSystemClient`) | isolated in one provider; the widget shows "not available" if it fails; `ProcessInfo.thermalState` as the public fallback |
 | "Now playing" across all apps | since macOS 15.4 the private MediaRemote framework [is restricted to entitled system processes](https://github.com/ungive/mediaremote-adapter) | the media widget talks to Music and Spotify directly through Apple events |
 | Mail, Notes | no framework for reading them | Apple events, needs the user's Automation permission |
+| Liquid Glass in inactive windows | AppKit draws it dull, and the dashboard panel is never active | the panel overrides the private `_hasActiveAppearance`; without it only the look suffers |
 | App Sandbox | conflicts with shell commands, sending hotkeys and seizing the touch panel | distribution outside the Mac App Store |
 
 ## 3. Architecture
@@ -83,7 +84,7 @@ The dashboard and the settings UI are separate front ends of the same core. Sugg
 1. Enumerate displays with `NSScreen` and follow `NSApplication.didChangeScreenParametersNotification`.
 2. Physical size: a table of known displays first, then `CGDisplayScreenSize`, and always a manual correction (diagonal). The reported value cannot be trusted: the Xeneon Edge reports 707 × 201 mm, while 14.5" at 32:9 is about 355 × 100 mm. The grid would have 35×10 instead of 18×5 cells.
 3. Identity: vendor, model and serial number from CoreGraphics → **display profile**. Some displays report no serial number; `CGDisplayCreateUUIDFromDisplayID` helps to tell identical ones apart. Layouts are stored per profile, so swapping monitors restores the matching layout.
-4. Grid: `cols = round(width_mm / cell_mm)`, `rows = round(height_mm / cell_mm)`; `cell_mm` defaults to 20 mm (a comfortable touch target) and is user adjustable. Examples: 12.3" 1920×720 → 15×5, Xeneon Edge → 18×5, 15.6" FHD → 17×10.
+4. Grid: `cols = round(width / cell)`, `rows = round((height - bar) / cell)`; `cell` defaults to 40 px and is user adjustable, the navigation bar is 40 px (small) or 80 px (large) high. Examples with the small bar: Xeneon Edge → 64×17, 12.3" 1920×720 → 48×17. Text, controls and the minimum sizes of widgets follow a separate unit of about 20 mm, so they stay readable and touchable whatever the cell size. Changing the cell size or the bar rescales all pages. Profiles of version 3 (cells of 20 mm) are converted when they are loaded; the old file is kept as a backup.
 5. When the grid changes, a fit pass clamps widgets into range, relocates colliding ones to the first free spot, and **hides** (never deletes) those that do not fit.
 6. Opens the dashboard window on the target display and re-attaches it when the display is plugged in again.
 

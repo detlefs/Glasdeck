@@ -13,7 +13,7 @@ As of 2026-12-26, all sections decided. Technical details are in [architecture.m
 | Language | Swift 6 with SwiftUI, AppKit where needed |
 | Structure | display and settings strictly separated, shared core |
 | Design | Liquid Glass plus a "no glass" style; looks Family, Orbit, Console |
-| Grid | calculated from the physical display size, layout stored per display |
+| Grid | cells of 40 px (64 × 17 on the Xeneon Edge, as in Fremkit), adjustable, layout stored per display; text size follows the physical display size (changed on 2026-12-27, before: cells of 20 mm) |
 | License | MIT |
 | Connections | managed in the settings, stored per computer, not part of the profile |
 | Credentials | never in profiles or layout files, always in the macOS Keychain |

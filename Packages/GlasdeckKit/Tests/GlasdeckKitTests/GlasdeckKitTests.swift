@@ -9,15 +9,16 @@ struct GridTests {
         let mm = PhysicalSize.resolve(correction: nil, panel: .xeneonEdge, reported: CGSize(width: 706.8, height: 201), pixels: edge)
         #expect(abs(mm.width - 354.5) < 1 && abs(mm.height - 99.7) < 1)
         let grid = CellGrid(size: edge, sizeMM: mm)
-        #expect(grid.columns == 18 && grid.rows == 5)
-        #expect(grid.frame(x: 0, y: 0, w: 18, h: 5).maxX == 2560)
-        #expect(abs(grid.frame(x: 0, y: 0, w: 18, h: 5).maxY + grid.navHeight - 720) < 0.001)
+        #expect(grid.columns == 64 && grid.rows == 17 && grid.cellWidth == 40 && grid.cellHeight == 40)
+        #expect(CellGrid(size: edge, sizeMM: mm, navigation: .large).rows == 16)
+        #expect(grid.unit == 136)
+        #expect(grid.cells(w: 4, h: 5) == (14, 17) && grid.units(Placement(x: 0, y: 0, w: 14, h: 17)) == (4, 5))
     }
 
     @Test func bar12Inch() {
         let size = CGSize(width: 1920, height: 720)
         let grid = CellGrid(size: size, sizeMM: PhysicalSize.fromDiagonal(12.3, pixels: size))
-        #expect(grid.columns == 15 && grid.rows == 5)
+        #expect(grid.columns == 48 && grid.rows == 17)
     }
 
     @Test func correctionWinsAndNonsenseIsIgnored() {
@@ -28,14 +29,14 @@ struct GridTests {
     }
 
     @Test func degenerateSizesStayUsable() {
-        let grid = CellGrid(size: CGSize(width: 10, height: 10), sizeMM: .zero, cellMM: 0)
-        #expect(grid.columns >= 1 && grid.rows >= 1)
+        let grid = CellGrid(size: CGSize(width: 10, height: 10), sizeMM: .zero, cell: 0)
+        #expect(grid.columns >= 1 && grid.rows >= 1 && grid.unit > 0)
     }
 }
 
 struct PlacementTests {
     // 5 × 2 cells
-    let grid = CellGrid(size: CGSize(width: 1000, height: 1000), sizeMM: CGSize(width: 100, height: 49), cellMM: 20)
+    let grid = CellGrid(size: CGSize(width: 500, height: 240), sizeMM: CGSize(width: 100, height: 49), cell: 100)
 
     @Test func keepsClampsMovesAndHides() {
         #expect(grid.columns == 5 && grid.rows == 2)

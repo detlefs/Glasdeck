@@ -16,15 +16,37 @@ struct ProfileTests {
 
     @Test func readsVersion3() throws {
         let profile = try ProfileFile.decode(Self.version3)
-        #expect(profile.cellMM == 18 && profile.navigation.size == .large && profile.navigation.rotation == 30)
+        #expect(profile.cellMM == 18 && profile.cell == 40 && profile.navigation.size == .large && profile.navigation.rotation == 30)
         #expect(profile.theme.accent == HexColor(0x112233) && profile.theme.glass == .off)
         let clock = profile.pages[0].widgets[0], key = profile.pages[0].widgets[1]
         #expect(clock.look == .orbit && !clock.options.showsDate && clock.options.showsDigital && clock.rate == 1)
         #expect(key.options.key.action.kind == .shell && key.options.key.action.target == "true")
     }
 
+    @Test func convertsMillimetreGrid() throws {
+        let size = CGSize(width: 2560, height: 720), mm = PhysicalSize.fromDiagonal(14.5, pixels: size)
+        // A full page on the old 18 × 5 grid.
+        let old = [(0, 0, 4, 3), (0, 3, 4, 2), (4, 0, 4, 5), (8, 0, 4, 5), (12, 0, 3, 5), (15, 0, 3, 5)].map { Placement(x: $0.0, y: $0.1, w: $0.2, h: $0.3) }
+        var profile = Profile(pages: [Page(name: "1", widgets: old.map { Widget(.cpu, $0) })])
+        profile.cellMM = 20
+        // Unconverted profiles survive saving.
+        #expect(try ProfileFile.decode(ProfileFile.encode(profile)) == profile)
+        profile.migrateGrid(size: size, sizeMM: mm)
+        let new = profile.pages[0].widgets.map(\.place)
+        #expect(new.first == Placement(x: 0, y: 0, w: 14, h: 10) && new.last == Placement(x: 53, y: 0, w: 11, h: 17))
+        #expect(new.map { $0.w * $0.h }.reduce(0, +) == 64 * 17)
+        #expect(profile.grid(size: size, sizeMM: mm).fit(new) == new)
+        let converted = profile
+        profile.migrateGrid(size: size, sizeMM: mm)
+        #expect(profile == converted)
+        profile.changeGrid(size: size, sizeMM: mm) { $0.navigation.size = .large }
+        #expect(profile.pages[0].widgets.last?.place.h == 16)
+    }
+
     @Test func roundTrip() throws {
-        let profile = try ProfileFile.decode(Self.version3)
+        var profile = try ProfileFile.decode(Self.version3)
+        #expect(profile.pages[0].widgets[0].showsTitle)
+        profile.pages[0].widgets[0].showsTitle = false
         #expect(try ProfileFile.decode(ProfileFile.encode(profile)) == profile)
         for theme in Theme.presets { #expect(try ProfileFile.decodeTheme(ProfileFile.encode(theme)) == theme) }
     }
@@ -44,12 +66,12 @@ struct ProfileTests {
     @Test func clampsAndMakesIdsUnique() throws {
         let id = UUID().uuidString
         let profile = try ProfileFile.decode(Data("""
-        {"format": "glasdeck.profile", "version": 3, "cellMM": 1000, "theme": {"tint": 9, "radius": -1},
+        {"format": "glasdeck.profile", "version": 3, "cell": 1000, "theme": {"tint": 9, "radius": -1},
          "pages": [{"id": "\(id)", "widgets": [{"id": "\(id)", "kind": "clock", "rate": 0, "place": {"x": -5, "y": 0, "w": 0, "h": 1000}}]}]}
         """.utf8))
-        #expect(profile.cellMM == 30 && profile.theme.tint == 1 && profile.theme.radius == 0)
+        #expect(profile.cell == 160 && profile.theme.tint == 1 && profile.theme.radius == 0)
         let widget = profile.pages[0].widgets[0]
-        #expect(widget.id != profile.pages[0].id && widget.rate == 1 && widget.place == Placement(x: 0, y: 0, w: 1, h: 99))
+        #expect(widget.id != profile.pages[0].id && widget.rate == 1 && widget.place == Placement(x: 0, y: 0, w: 1, h: 999))
     }
 }
 
@@ -70,6 +92,10 @@ struct ProfileStorageTests {
         try storage.save(profile, key: "a", now: day)
         #expect(try storage.load("a") == .profile(profile))
         #expect(try ProfileFile.decode(Data(contentsOf: storage.backups("a")[0])).pages[0].name == "1")
+        // The last version 3 file is kept, although this day already has a backup.
+        try ProfileTests.version3.write(to: storage.file("a"))
+        try storage.save(profile, key: "a", now: day)
+        #expect(try storage.backups("a").contains { (try? Data(contentsOf: $0)) == ProfileTests.version3 })
         for n in 1...20 { try storage.save(profile, key: "a", now: day + Double(n) * 86400) }
         #expect(try storage.backups("a").count == ProfileStorage.keptBackups)
     }
@@ -78,9 +104,9 @@ struct ProfileStorageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let storage = ProfileStorage(folder: folder)
         try FileManager.default.createDirectory(at: storage.file("a").deletingLastPathComponent(), withIntermediateDirectories: true)
-        let newer = Data(#"{"format": "glasdeck.profile", "version": 4}"#.utf8)
+        let newer = Data(#"{"format": "glasdeck.profile", "version": 5}"#.utf8)
         try newer.write(to: storage.file("a"))
-        #expect(try storage.load("a") == .newer(4))
+        #expect(try storage.load("a") == .newer(5))
         #expect(try Data(contentsOf: storage.file("a")) == newer)
         try Data("broken".utf8).write(to: storage.file("b"))
         guard case let .damaged(aside) = try storage.load("b") else { Issue.record("not damaged"); return }

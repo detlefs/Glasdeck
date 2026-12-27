@@ -12,6 +12,12 @@ struct WidgetInspector: View {
             Form {
                 Section {
                     TextField("Title", text: bind(\.title, ""), prompt: Text(verbatim: widget.kind.name))
+                    // Keys and media have no title line.
+                    if widget.kind != .key, widget.kind != .media {
+                        // These show a title only if the user has entered one.
+                        let needsText = widget.kind == .note || widget.kind == .clock && widget.look != .console
+                        Toggle("Show title", isOn: bind(\.showsTitle, true)).disabled(needsText && widget.title.isEmpty)
+                    }
                     if widget.kind.hasLooks { LookPicker(model: model, widget: widget) }
                 } header: {
                     Label { Text(verbatim: widget.kind.name) } icon: { Image(systemName: widget.kind.symbol) }.font(.headline)
@@ -26,7 +32,7 @@ struct WidgetInspector: View {
                     if widget.tint != nil { Button("Use tint of the theme") { bind(\.tint, nil).wrappedValue = nil } }
                 }
                 Section("Position and size") {
-                    let least = widget.kind.minimum
+                    let least = model.grid.minimum(widget.kind)
                     Stepper("Column: \(widget.place.x + 1)", onIncrement: { nudge(widget) { $0.x += 1 } }, onDecrement: { nudge(widget) { $0.x -= 1 } })
                     Stepper("Row: \(widget.place.y + 1)", onIncrement: { nudge(widget) { $0.y += 1 } }, onDecrement: { nudge(widget) { $0.y -= 1 } })
                     Stepper("Width: \(widget.place.w)", onIncrement: { nudge(widget) { $0.w += 1 } }, onDecrement: { nudge(widget) { $0.w = max($0.w - 1, least.w) } })
@@ -166,7 +172,7 @@ private struct LookPicker: View {
         // An overlay, because the text lines of the unscaled widget would otherwise stretch the row.
         return Color.clear.frame(height: 130).overlay {
             BackgroundView(background: model.profile.pages[model.page].background)
-            WidgetView(widget: copy, place: widget.place, unit: grid.unit, theme: model.profile.theme, model: model)
+            WidgetView(widget: copy, metrics: grid.metrics(widget.place), theme: model.profile.theme, model: model)
                 .frame(width: size.width, height: size.height)
                 .dashboardStyle(model.profile.theme)
                 .scaleEffect(scale)

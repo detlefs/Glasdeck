@@ -82,7 +82,7 @@ struct PreviewEditor: View {
 
     private func handles(_ item: Item, _ items: [Item], grid: CellGrid, scale: Double) -> some View {
         let handle = Circle().fill(.white).stroke(Color.accentColor, lineWidth: 3).frame(width: 12, height: 12).padding(8).contentShape(.rect)
-        let minimum = item.widget.kind.minimum
+        let minimum = grid.minimum(item.widget.kind)
         func resize(_ start: Placement, _ dx: Int, _ dy: Int) -> Placement {
             Placement(x: start.x, y: start.y, w: min(max(start.w + dx, minimum.w), grid.columns - start.x), h: min(max(start.h + dy, minimum.h), grid.rows - start.y))
         }
@@ -143,8 +143,8 @@ struct PreviewEditor: View {
         }
         var place = item.place
         if press.modifiers.contains(.shift) {
-            place.w = min(max(place.w + dx, item.widget.kind.minimum.w), grid.columns - place.x)
-            place.h = min(max(place.h + dy, item.widget.kind.minimum.h), grid.rows - place.y)
+            place.w = min(max(place.w + dx, grid.minimum(item.widget.kind).w), grid.columns - place.x)
+            place.h = min(max(place.h + dy, grid.minimum(item.widget.kind).h), grid.rows - place.y)
         } else {
             place.x += dx
             place.y += dy
@@ -175,8 +175,8 @@ extension AppModel {
     /// Returns nil when the page is full.
     @discardableResult func addWidget(_ kind: Widget.Kind, at cell: (x: Int, y: Int)? = nil) -> UUID? {
         let grid = grid, others = grid.fit(profile.pages[page].widgets.map(\.place)).compactMap(\.self)
-        let least = kind.minimum
-        var (w, h) = (min(kind.size.w, grid.columns), min(kind.size.h, grid.rows))
+        let least = grid.minimum(kind)
+        var (w, h) = grid.cells(w: kind.size.w, h: kind.size.h)
         while true {
             let wanted = cell.map { grid.clamp(Placement(x: $0.x, y: $0.y, w: w, h: h)) }
             if let spot = wanted.flatMap({ place in others.contains(where: place.overlaps) ? nil : place }) ?? grid.freeSpot(w: w, h: h, besides: others) {

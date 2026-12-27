@@ -78,7 +78,7 @@ struct PageView: View {
                     ForEach(Array(zip(page.widgets, grid.fit(page.widgets.map(\.place)))), id: \.0.id) { widget, place in
                         if let place {
                             let frame = grid.card(place)
-                            WidgetView(widget: widget, place: place, unit: grid.unit, theme: model.profile.theme, model: model)
+                            WidgetView(widget: widget, metrics: grid.metrics(place), theme: model.profile.theme, model: model)
                                 .frame(width: frame.width, height: frame.height)
                                 .offset(x: frame.minX, y: frame.minY)
                         }
@@ -94,6 +94,14 @@ extension CellGrid {
     func card(_ place: Placement) -> CGRect {
         frame(x: place.x, y: place.y, w: place.w, h: place.h).insetBy(dx: unit * 0.05, dy: unit * 0.05)
     }
+
+    func metrics(_ place: Placement) -> Metrics {
+        let units = units(place)
+        return Metrics(w: units.w, h: units.h, unit: unit)
+    }
+
+    /// Smallest size of a widget in cells.
+    func minimum(_ kind: Widget.Kind) -> (w: Int, h: Int) { cells(w: kind.minimum.w, h: kind.minimum.h) }
 }
 
 /// Gauges at the sides, page dots in the middle. Holding the dots opens the settings.
@@ -103,7 +111,7 @@ struct NavigationBar: View {
     @Environment(\.style) private var style
     @State private var pressing = false
 
-    private var height: Double { grid.navHeight * 0.8 }
+    private var height: Double { grid.navHeight * 0.9 }
 
     var body: some View {
         ZStack {
@@ -125,7 +133,7 @@ struct NavigationBar: View {
                 Capsule()
                     .fill(style.ink.opacity(active ? 1 : 0.55))
                     .frame(width: height * (active ? 0.62 : 0.22), height: height * 0.22)
-                    .frame(width: height * 1.1, height: height)
+                    .frame(width: height * 1.4, height: height)
                     .contentShape(.rect)
                     .onTapGesture { withAnimation(.snappy(duration: 0.35)) { model.go(to: index) } }
                     .accessibilityElement()
@@ -155,7 +163,7 @@ struct NavigationBar: View {
             HStack(spacing: height * 0.45) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in gauge(item.gauge) }
             }
-            .font(.system(size: height * 0.4, weight: .semibold).monospacedDigit())
+            .font(.system(size: height * 0.48, weight: .semibold).monospacedDigit())
             .padding(.horizontal, height * 0.42)
             .frame(height: height)
             .surface(style, in: .capsule)

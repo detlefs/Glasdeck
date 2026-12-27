@@ -105,7 +105,7 @@ struct NavigationSettings: View {
         let navigation = model.profile.navigation
         Form {
             Section("Navigation bar") {
-                Picker("Size", selection: model.binding(\.navigation.size)) {
+                Picker("Size", selection: model.gridBinding(\.navigation.size)) {
                     Text("Small").tag(Navigation.Size.small)
                     Text("Large").tag(Navigation.Size.large)
                 }
@@ -183,8 +183,7 @@ struct ProfileSettings: View {
 
     private func load(_ url: URL) {
         failure = attempt {
-            let profile = try ProfileFile.decode(read(url))
-            model.edit { $0 = profile }
+            model.use(try ProfileFile.decode(read(url)))
         }
         done = failure == nil
     }
