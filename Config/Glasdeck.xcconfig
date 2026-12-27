@@ -26,3 +26,7 @@ INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.utilities
 INFOPLIST_KEY_NSHumanReadableCopyright = MIT License, © 2026 Detlef Schneider
 SWIFT_EMIT_LOC_STRINGS = YES
 LOCALIZATION_PREFERS_STRING_CATALOGS = YES
+
+// Permissions: texts for the system prompts and what the hardened runtime allows.
+INFOPLIST_FILE = Config/Info.plist
+CODE_SIGN_ENTITLEMENTS = Config/Glasdeck.entitlements

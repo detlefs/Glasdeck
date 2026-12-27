@@ -45,6 +45,49 @@ enum SelfTest {
             @MainActor func center(_ name: String) -> CGPoint { frames[name].map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero }
 
             await wait(1.5)
+            // Separate, because the settings window has to be active and takes the focus for a moment.
+            if CommandLine.arguments.contains("--editor") {
+                let front = NSWorkspace.shared.frontmostApplication
+                model.openSettings()
+                NSApp.activate(ignoringOtherApps: true)
+                await wait(1)
+                print("info settings window is key:", NSApp.keyWindow?.windowNumber == model.visibleSettingsWindow)
+                await editorChecks(model, check)
+                // One picture of each section; the numbers are the rows of the sidebar.
+                if let window = NSApp.windows.first(where: { $0.windowNumber == model.visibleSettingsWindow }) {
+                    print("settings window:", window.windowNumber)
+                    for (i, y) in [78.0, 110, 142, 174, 206, 239].enumerated() {
+                        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                            if let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 90, y: window.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(event, atStart: false) }
+                        }
+                        await wait(0.9)
+                        print("shot", i)
+                        await wait(0.9)
+                    }
+                }
+                front?.activate()
+                exit(failed ? 1 : 0)
+            }
+            // Pictures of small widgets with live weather in three themes.
+            if CommandLine.arguments.contains("--looks") {
+                var options = Widget.Options()
+                options.city = City(name: "Berlin", latitude: 52.52, longitude: 13.41)
+                model.edit { profile in
+                    profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
+                        [Widget(.weather, Placement(x: i * 6, y: 0, w: 4, h: 3), look: look, options: options), Widget(.clock, Placement(x: i * 6 + 4, y: 0, w: 2, h: 2), look: look),
+                         Widget(.cpu, Placement(x: i * 6, y: 3, w: 2, h: 2), look: look), Widget(.memory, Placement(x: i * 6 + 2, y: 3, w: 2, h: 2), look: look), Widget(.disk, Placement(x: i * 6 + 4, y: 2, w: 2, h: 3), look: look)]
+                    }
+                }
+                await wait(4)
+                if case .ready = model.weather.states[options.city!] { check("live weather arrives", true) } else { check("live weather arrives", false) }
+                for (i, theme) in Theme.presets.enumerated() where i > 0 {
+                    model.edit { $0.theme = theme }
+                    await wait(1)
+                    print("shot", i)
+                    await wait(1)
+                }
+                exit(failed ? 1 : 0)
+            }
             let middle = CGPoint(x: size.width / 2, y: size.height / 3)
             let pointer = NSEvent.mouseLocation, frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
 
@@ -53,17 +96,19 @@ enum SelfTest {
             check("tap on dot 2 opens page 2", model.page == 1)
             await swipe(from: middle, by: -600)
             check("swipe left opens page 3", model.page == 2)
+            await swipe(from: middle, by: 60)
+            check("short slow swipe stays", model.page == 2)
+            for _ in 0..<3 { await swipe(from: middle, by: 600) }
+            check("swipe right stops at page 1", model.page == 0)
+            await swipe(from: middle, by: 400, lift: false)
+            await wait(1.8)
+            check("lost finger during a swipe stays on the page", model.page == 0)
+            model.go(to: 2)
+
+            model.showsTouchTest = true
+            await wait(0.5)
             await tap(center("button"))
             check("tap presses the button once", taps == 1)
-            await swipe(from: center("button"), by: 600)
-            check("swipe that starts on the button turns the page", model.page == 1)
-            check("and does not press the button", taps == 1)
-            await swipe(from: middle, by: 60)
-            check("short slow swipe stays", model.page == 1)
-            await swipe(from: middle, by: 600)
-            await swipe(from: middle, by: 600)
-            check("swipe right stops at page 1", model.page == 0)
-            await tap(center("dot2"))
             for _ in 0..<5 { fingers([center("button")]); await wait(0.01) }
             await wait(1.8)
             print("info after lost finger: taps \(taps), contacts \(model.touch.contacts.count)")
@@ -72,15 +117,23 @@ enum SelfTest {
             model.showsDashboard = false
             await wait(0.5)
             check("hiding the dashboard releases the panel", model.touch.state == .stopped && !NSApp.windows.contains { $0 is DashboardPanel && $0.isVisible })
+            check("and stops measuring", model.system.topics.isEmpty)
             model.showsDashboard = true
             await wait(0.8)
             check("showing it again seizes the panel", model.touch.state == .running)
             check("losing the panel is not a tap", taps == 1)
             await tap(center("button"))
             check("touch works again", taps == 2)
-            await swipe(from: middle, by: 400, lift: false)
-            await wait(1.8)
-            check("lost finger during a swipe stays on the page", model.page == 2)
+            let old = model.touch.calibration
+            for x in [0.05, 0.5, 0.95] { for y in [0.12, 0.88] { await tap(CGPoint(x: x * size.width + 10, y: y * size.height)) } }
+            await tap(center("calibrate"))
+            let corrected = model.touch.calibration.apply(CGPoint(x: 0.5 + 10 / size.width, y: 0.5))
+            check("calibration removes the offset", model.touch.calibration != old && abs(corrected.x - 0.5) < 0.001 && abs(corrected.y - 0.5) < 0.001)
+            model.touch.calibrate(old == Calibration() ? nil : old)
+            // The close button moves when the calibration buttons go.
+            await wait(0.5)
+            await tap(center("close"))
+            check("close ends the touch test", !model.showsTouchTest)
             fingers([middle, CGPoint(x: 100, y: 100)])
             check("second finger is seen", model.touch.contacts.count == 2)
             fingers([])
@@ -95,13 +148,140 @@ enum SelfTest {
             check("long press on the dots opens the settings", model.visibleSettingsWindow != nil)
             print("settings window:", model.visibleSettingsWindow ?? -1)
             check("and does not turn the page", model.page == 2)
+            await profileChecks(model, check)
+            await actionChecks(model, check, tap: tap, swipe: { await swipe(from: $0, by: 600) })
             print("touch panel:", model.touch.state)
             if let shots = CommandLine.arguments.firstIndex(of: "--hold").map({ CommandLine.arguments[$0 + 1] }).flatMap(Double.init) {
-                for page in model.pages.indices { model.go(to: page); await wait(shots) }
+                for page in [0, 3, model.profile.pages.count - 2, model.profile.pages.count - 1] { model.go(to: page); await wait(shots) }
             }
+            if let mock { do { try model.connections.delete(mock) } catch { check("cleanup: \(error)", false) } }
             model.touch.stop()
             exit(failed ? 1 : 0)
         }
+    }
+
+    /// Drags with the mouse in the real settings window.
+    private static func editorChecks(_ model: AppModel, _ check: (String, Bool) -> Void) async {
+        guard let window = NSApp.windows.first(where: { $0.windowNumber == model.visibleSettingsWindow }) else { check("settings window is open", false); return }
+        func drag(_ name: String, by delta: CGSize) async {
+            guard let frame = frames[name] else { check("found \(name)", false); return }
+            for step in 0...12 {
+                let point = NSPoint(x: frame.midX + delta.width * Double(min(step, 10)) / 10, y: window.frame.height - frame.midY - delta.height * Double(min(step, 10)) / 10)
+                let type: NSEvent.EventType = step == 0 ? .leftMouseDown : step == 12 ? .leftMouseUp : .leftMouseDragged
+                if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                    window.sendEvent(event)
+                }
+                try? await Task.sleep(for: .milliseconds(15))
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        model.addPage()
+        guard let clock = model.addWidget(.clock), let cpu = model.addWidget(.cpu) else { check("widgets added", false); return }
+        try? await Task.sleep(for: .milliseconds(600))
+        func place(_ id: UUID) -> Placement? { model.profile.pages[model.page].widgets.first { $0.id == id }?.place }
+        guard let frame = frames["edit-\(clock)"], let before = place(clock) else { check("clock is shown in the preview", false); return }
+        let cell = CGSize(width: frame.width / Double(before.w), height: frame.height / Double(before.h))
+        await drag("edit-\(clock)", by: CGSize(width: cell.width * 9, height: cell.height * 2))
+        check("dragging moves a widget", place(clock) == Placement(x: before.x + 9, y: before.y + 2, w: before.w, h: before.h))
+        await drag("resize-\(clock)", by: CGSize(width: cell.width * 2, height: cell.height))
+        check("the handle resizes it", place(clock).map { $0.w == before.w + 2 && $0.h == before.h + 1 } == true)
+        let steps = model.history
+        model.undo()
+        check("a drag is one undo step", place(clock) == Placement(x: before.x + 9, y: before.y + 2, w: before.w, h: before.h))
+        model.redo()
+        check("redo brings it back", model.history.value == steps.value)
+        await drag("edit-\(cpu)", by: CGSize(width: cell.width * 6, height: 0))
+        let a = place(clock)!, b = place(cpu)!
+        check("widgets never overlap", !a.overlaps(b))
+    }
+
+    /// Needs the mock server of the self-test script.
+    private static func actionChecks(_ model: AppModel, _ check: (String, Bool) -> Void, tap: (CGPoint) async -> Void, swipe: (CGPoint) async -> Void) async {
+        model.addPage()
+        guard let key = model.addWidget(.key) else { check("key added", false); return }
+        func set(_ change: (inout Action) -> Void) {
+            var action = Action()
+            change(&action)
+            model.widget(key, \.options.key.action, default: Action()).wrappedValue = action
+        }
+        let card = model.grid.card(model.profile.pages[model.page].widgets[0].place), keyCenter = CGPoint(x: card.midX, y: card.midY)
+        func settle() async { try? await Task.sleep(for: .milliseconds(700)) }
+        await settle()
+        let page = model.page, first = model.profile.pages[0].id
+        set { $0.kind = .page; $0.page = first }
+        await swipe(keyCenter)
+        check("a swipe that starts on a key turns the page and does not press it", model.page == page - 1)
+        model.go(to: page)
+        await settle()
+        await tap(keyCenter)
+        check("tap on a key switches the page", model.page == 0)
+        model.go(to: page)
+        set { $0.kind = .url; $0.target = "file:///System/Applications/Calculator.app" }
+        model.actions.run(model.profile.pages[page].widgets[0].options.key.action, for: key)
+        await settle()
+        check("a website key opens no files", { if case .failed = model.actions.results[key] { true } else { false } }())
+        check("an unknown command is not approved", !ShellApproval.isApproved("echo \(UUID())"))
+
+        guard let server = ProcessInfo.processInfo.environment["GLASDECK_MOCK"] else { print("info no mock server"); return }
+        var connection = Connection(kind: .homeAssistant, name: "Self-test")
+        connection.address = server
+        do {
+            try model.connections.save(connection, secret: "selftest")
+            check("the token is in the keychain", try Keychain.read(connection.id) == "selftest")
+            check("and not in the file", try !String(contentsOf: model.storage.folder.appending(path: "connections.json"), encoding: .utf8).contains("selftest"))
+            check("entities are listed", try await model.connections.client(connection).entities().count == 2)
+        } catch { check("connection: \(error)", false) }
+        guard let home = model.addWidget(.homeAssistant) else { check("widget added", false); return }
+        model.widget(home, \.options.connection, default: nil).wrappedValue = connection.id
+        model.widget(home, \.options.entities, default: []).wrappedValue = ["light.desk", "sensor.battery"]
+        await settle()
+        func lamp() -> Bool? { if case let .ready(list) = model.connections.states[connection.id] { list.first { $0.id == "light.desk" }?.isOn } else { nil } }
+        check("values arrive", lamp() == false)
+        set { $0.kind = .homeAssistant; $0.connection = connection.id; $0.method = "homeassistant.toggle"; $0.target = "light.desk" }
+        await tap(keyCenter)
+        await settle()
+        check("the key switches the lamp", lamp() == true)
+        set { $0.kind = .http; $0.method = "POST"; $0.target = server + "/hook"; $0.body = "hello" }
+        await tap(keyCenter)
+        await settle()
+        let answer = try? await URLSession.shared.data(from: URL(string: server + "/hook")!).0
+        check("the HTTP action sends its body", answer.map { String(decoding: $0, as: UTF8.self) } == "\"hello\"")
+        for kind in [Widget.Kind.calendar, .reminders, .media, .note] { model.addWidget(kind) }
+        if let note = model.profile.pages[page].widgets.last?.id { model.widget(note, \.options.text, default: "").wrappedValue = "Mülltonne rausstellen" }
+        set { $0.kind = .app; $0.target = "/System/Applications/Calculator.app" }
+        model.widget(key, \.options.key.picture, default: .app).wrappedValue = .app
+        model.widget(key, \.options.key.label, default: "").wrappedValue = "Rechner"
+        await settle()
+        mock = connection.id
+    }
+
+    /// Connection to remove at the end.
+    private static var mock: UUID?
+
+    private static func profileChecks(_ model: AppModel, _ check: (String, Bool) -> Void) async {
+        let before = model.profile
+        model.addPage()
+        check("a new page is opened", model.profile.pages.count == before.pages.count + 1 && model.page == before.pages.count)
+        let first = model.addWidget(.cpu), second = model.addWidget(.clock)
+        let widgets = model.profile.pages[model.page].widgets
+        check("widgets land on free cells", first != nil && second != nil && !widgets[0].place.overlaps(widgets[1].place))
+        var added = 2
+        while model.addWidget(.clock) != nil { added += 1 }
+        let places = model.grid.fit(model.profile.pages[model.page].widgets.map(\.place)).compactMap(\.self)
+        check("a full page takes no more", added < 200 && places.count == added)
+        model.flush()
+        let key = model.target?.id ?? ""
+        check("the profile is saved", (try? model.storage.load(key)) == .profile(model.profile))
+        while model.history.canUndo { model.undo() }
+        check("undo leads back to the start", model.profile == before && model.page < before.pages.count)
+        model.binding(\.theme.tint).wrappedValue = 0.1
+        model.binding(\.theme.tint).wrappedValue = 0.2
+        model.undo()
+        check("moving a slider is one step", model.profile == before)
+        model.go(to: 0)
+        let data = model.system.data
+        check("system values arrive", data.cpu.count > 3 && data.gpu.count > 3 && data.sample.memory != nil && !data.sample.consumers.isEmpty && !data.sample.volumes.isEmpty)
+        print("info temperatures:", data.sample.temperatures.map { "\($0.key.rawValue) \(Int($0.value))" }.sorted())
     }
 }
 #endif

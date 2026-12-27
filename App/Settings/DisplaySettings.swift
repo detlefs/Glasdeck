@@ -1,9 +1,9 @@
 import GlasdeckKit
 import IOKit.hid
+import ServiceManagement
 import SwiftUI
 
-/// Display and touch setup. Pages and widgets follow in milestone 3.
-struct SettingsView: View {
+struct DisplaySettings: View {
     let model: AppModel
     @State private var diagonal: Double?
 
@@ -26,15 +26,15 @@ struct SettingsView: View {
                 Toggle("Show dashboard", isOn: Bindable(model).showsDashboard)
             }
             Section("Touch") { touch }
+            Section("General") { GeneralSettings(update: model.update) }
         }
         .formStyle(.grouped)
-        .frame(minWidth: 480, minHeight: 420)
         .onAppear { diagonal = model.diagonalCorrection }
         .onChange(of: model.target?.id) { diagonal = model.diagonalCorrection }
     }
 
     @ViewBuilder private func details(_ display: ConnectedDisplay) -> some View {
-        let mm = model.sizeMM(of: display), grid = model.grid(of: display)
+        let mm = model.sizeMM(of: display), grid = model.grid
         LabeledContent("Resolution", value: "\(Int(display.frame.width)) × \(Int(display.frame.height))")
         LabeledContent("Size", value: "\(Int(mm.width.rounded())) × \(Int(mm.height.rounded())) mm")
         TextField("Correct the diagonal (inches)", value: $diagonal, format: .number.precision(.fractionLength(0...2)), prompt: Text(PhysicalSize.diagonal(mm), format: .number.precision(.fractionLength(1))))
@@ -42,8 +42,8 @@ struct SettingsView: View {
                 model.setDiagonal(diagonal)
                 diagonal = model.diagonalCorrection
             }
-        Slider(value: Binding(get: { model.cellMM }, set: { model.setCell($0) }), in: CellGrid.cellRange, step: 1) {
-            Text("Cell size: \(Int(model.cellMM)) mm")
+        Slider(value: model.binding(\.cellMM), in: CellGrid.cellRange, step: 1) {
+            Text("Cell size: \(Int(model.profile.cellMM)) mm")
         }
         LabeledContent("Grid", value: "\(grid.columns) × \(grid.rows)")
     }
@@ -74,8 +74,49 @@ struct SettingsView: View {
             Text("Quit other programs that use the panel, for example Fremkit, Dashledge or iCUE.").foregroundStyle(.secondary)
         case .running:
             LabeledContent("Most fingers at once", value: model.touch.mostContacts, format: .number)
+            Toggle("Show touch test on the display", isOn: Bindable(model).showsTouchTest)
         default: EmptyView()
         }
         Text("Holding the page dots on the dashboard opens this window.").foregroundStyle(.secondary)
+    }
+}
+
+private struct GeneralSettings: View {
+    let update: Release?
+    @AppStorage("checksForUpdates") private var checksForUpdates = true
+    @State private var startsAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var failure: String?
+    // Only the own domain; the standard lookup would return the languages of the system.
+    @State private var language = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String])?.first ?? ""
+    @State private var languageChanged = false
+
+    var body: some View {
+        Picker("Language", selection: $language) {
+            Text("Like the system").tag("")
+            ForEach(Bundle.main.localizations.filter { $0 != "Base" }.sorted(), id: \.self) { code in
+                Text(verbatim: Locale(identifier: code).localizedString(forLanguageCode: code)?.capitalized ?? code).tag(code)
+            }
+        }
+        .onChange(of: language) {
+            UserDefaults.standard.set(language.isEmpty ? nil : [language], forKey: "AppleLanguages")
+            languageChanged = true
+        }
+        if languageChanged { Text("The language changes after a restart of Glasdeck.").foregroundStyle(.secondary) }
+        Toggle("Start at login", isOn: Binding(get: { startsAtLogin }, set: setLogin))
+        if let failure { Text(verbatim: failure).foregroundStyle(.orange) }
+        Toggle("Tell me about new versions", isOn: $checksForUpdates)
+        if let update { Link("Version \(update.version) is available", destination: update.page) }
+        LabeledContent("Crash reports") {
+            Button("Show in Finder") { NSWorkspace.shared.open(.libraryDirectory.appending(path: "Logs/DiagnosticReports")) }
+        }
+        Text("macOS saves crash reports on this Mac only. You decide whether you attach one to an issue on GitHub.").foregroundStyle(.secondary)
+    }
+
+    private func setLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            failure = nil
+        } catch { failure = error.localizedDescription }
+        startsAtLogin = SMAppService.mainApp.status == .enabled
     }
 }

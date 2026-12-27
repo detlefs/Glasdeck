@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Servers at home often have no certificate. The settings warn about unencrypted addresses. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Glasdeck shows your next events on the dashboard.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Glasdeck shows your open reminders on the dashboard and checks them off.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Glasdeck controls Music and Spotify.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Glasdeck connects to the servers you set up, for example Home Assistant or Proxmox.</string>
+</dict>
+</plist>

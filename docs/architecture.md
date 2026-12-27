@@ -163,9 +163,9 @@ de.example.cpu/
 
 - Topics with typed payloads: `cpu.usage`, `cpu.temp`, `mem.used`, `net.<if>.rx`, `disk.<mount>.used`, `gpu.*`, `proc.top`, `time` …
 - Only subscribed topics are sampled; rate per topic (default 1 s).
-- Built-in providers (Swift): CPU and memory from the Mach host statistics, network from the interface counters, disks from `URLResourceValues`, processes from `libproc`, GPU load from the IOKit registry (undocumented keys), temperatures as described in 2.1.
+- Built-in providers (Swift): CPU and memory from the Mach host statistics, network from the interface counters, disks from `URLResourceValues`, processes from `ps` (`libproc` hides processes of other users), GPU load from the IOKit registry (undocumented keys), temperatures as described in 2.1.
 - Personal data: EventKit (Calendar, Reminders) and PhotoKit (Photos), each after the system's permission prompt.
-- Weather: WeatherKit (needs the Apple Developer Program) or an open web service, to be decided.
+- Weather: [Open-Meteo](https://open-meteo.com/), no key, free for non-commercial use (data CC BY 4.0, named in the settings). Only the place rounded to two decimals is sent.
 - Third-party systems (Home Assistant, Proxmox, GitHub, …) are Swift providers that use a connection, see 3.7. External provider programs are left out of version 1.
 
 ### 3.5 Action Engine (Stream Deck style)
@@ -187,7 +187,6 @@ The theme is part of the profile and can be exported on its own (`format: glasde
 | `glass` | clear, regular or off | `Glass.clear`, `Glass.regular`, opaque surface |
 | `tint` | strength of the surface tint; opacity when glass is off | `Glass.tint(_:)` |
 | `radius` | corner radius | shape passed to `glassEffect` |
-| `font` | system font or a bundled one | `Font` |
 
 **Difference to the prototype:** blur and edge refraction are controlled by the system. `glassEffect` offers no values for them, so the sliders "Unschärfe" and "Lichtbrechung am Rand" (`blur`, `lens` in the prototype profile v2) have no counterpart and are dropped. The app starts with profile version 3 and does not read prototype profiles.
 
@@ -197,8 +196,8 @@ Reduced transparency and increased contrast in the system settings are respected
 *Orbit* (clock-face charts, now at 12 o'clock), *Console* (monospace telemetry). A widget instance stores `look`, `rate` (redraw interval),
 `accent` and `tint`; `null` means "from the theme".
 
-- Export/import as `.json`, or `.glasdecktheme` (zip) when fonts/backgrounds are bundled.
-- Imports are untrusted: validate format/version, colors (`#RRGGBB`), numeric ranges, sanitize font names, size-limit assets.
+- Export/import as `.json`. A `font` field can follow later; missing fields keep their default.
+- Imports are untrusted: validate format/version, colors (`#RRGGBB`), numeric ranges, size-limit assets.
 - Optional per-widget token overrides (accent fill), never free CSS from the theme.
 - **Flat style** (`glass: off`): opaque surfaces instead of glass; combines with light/dark mode and any accent.
 
@@ -224,15 +223,19 @@ Reduced transparency and increased contrast in the system settings are respected
 | Automation | Music, Spotify, Mail, Notes |
 | Calendars, Reminders, Photos | the widgets of the same name |
 
-## 4. Proposed repository layout
+## 4. Repository layout
 
 ```
 Glasdeck.xcodeproj
-App/               app entry point, dashboard window, settings window, menu bar item, touch controller
+App/               app entry point, model, self-test
+  Dashboard/       dashboard window, pages, navigation bar, touch controller, touch test and calibration
+  Widgets/         built-in widgets (SwiftUI), looks, catalog
+  Data/            feeds: system, weather, calendar, media, connections, Keychain
+  Actions/         what a key does
+  Settings/        settings window, preview editor, inspectors
 Config/            build settings; Local.xcconfig with the signing team is not in Git
-Packages/GlasdeckKit/   Swift package without UI: grid, profile, data bus, providers, actions, touch bridge, with tests
-Widgets/           built-in widgets (SwiftUI)
-sdk/widget/        glasdeck bridge script, base CSS, template and example for web widgets
+Packages/GlasdeckKit/   Swift package without UI: grid, profile, system sampler, weather, connections, touch bridge, with tests
+sdk/widget/        planned for 1.1: bridge script, base CSS, template and example for web widgets
 prototype/         HTML prototypes, visual reference until the app has caught up, then removed
 docs/
 ```
@@ -241,10 +244,10 @@ docs/
 
 1. **Walking skeleton** (done) – Xcode project, display detection with physical size, dashboard window on the chosen display, static grid, clock widget with Liquid Glass.
 2. **Touch** (done) – adopt the EdgeCompanion code, tap, swipe and long press in the dashboard, test of the multi-input mode. Early, because the project depends on it.
-3. **Settings + pages** – live preview with drag and resize, pages and navigation bar, inspector, undo/redo, storage per display.
-4. **Core widgets** – CPU, GPU, memory, disk, network, temperature, processes, clock, weather in three looks; themes with export and import.
-5. **Actions and connections** – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
-6. **Release 1.0** – calibration and permission onboarding, signing, update check.
+3. **Settings + pages** (done) – live preview with drag and resize, pages and navigation bar, inspector, undo/redo, storage per display.
+4. **Core widgets** (done) – CPU, GPU, memory, disk, network, temperature, processes, clock, weather in three looks; themes with export and import.
+5. **Actions and connections** (built; only Home Assistant was tested, against a local mock server) – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
+6. **Release 1.0** (in progress) – calibration, permission onboarding, language, start at login and update check are built; signing for others, GitHub Actions, XCUITest and the Homebrew cask are open.
 7. **User widgets (1.1)** – builder, web widget host, SDK with template, packaging as `.glasdeckwidget`.
 
 ## 6. Open questions
@@ -253,4 +256,6 @@ Project-level decisions (language, i18n, user widgets, distribution) are collect
 
 - Which reports does the 12.3" bar send?
 - How much memory and GPU time do many glass surfaces and web views need in continuous operation? First value (2026-12-26, page with three clocks, two of them with seconds): 154 MB, 1.4 % of one CPU core; GPU not measured.
-- Which usage data can the Claude connection read officially?
+- GitHub Actions: macOS minutes of a private repository are billed. Set up now or when the repository goes public?
+
+Answered: the Claude connection reads the cost of the current month from the [Usage and Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api). It needs an Admin API key of a Console organization; there is no official source for individual accounts and claude.ai plans.

@@ -6,6 +6,7 @@ public struct TouchMapper: Equatable, Sendable {
     public var size: CGSize
     /// `CGDisplayRotation` in degrees.
     public var rotation: Int
+    public var calibration = Calibration()
 
     public init(size: CGSize, rotation: Int = 0) {
         self.size = size
@@ -19,7 +20,8 @@ public struct TouchMapper: Equatable, Sendable {
         case 270: (1 - contact.y, contact.x)
         default: (contact.x, contact.y)
         }
-        return CGPoint(x: x * max(size.width - 1, 0), y: y * max(size.height - 1, 0))
+        let point = calibration.apply(CGPoint(x: x, y: y))
+        return CGPoint(x: min(max(point.x, 0), 1) * max(size.width - 1, 0), y: min(max(point.y, 0), 1) * max(size.height - 1, 0))
     }
 }
 

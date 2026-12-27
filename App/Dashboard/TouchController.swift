@@ -12,11 +12,14 @@ final class TouchController {
     /// All fingers on the panel in points of the dashboard, origin at the top left.
     private(set) var contacts: [(id: Int, point: CGPoint)] = []
     private(set) var mostContacts = 0
+    private(set) var calibration = Calibration()
+    @ObservationIgnored var onNeedsPermission: () -> Void = {}
 
     @ObservationIgnored private var device: TouchDevice?
     @ObservationIgnored private var devicePanel: KnownPanel?
     @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private var mapper = TouchMapper(size: .zero)
+    @ObservationIgnored private var calibrationKey = ""
     @ObservationIgnored private var primary = PrimaryTouch()
     @ObservationIgnored private var timeoutTimer: Timer?
     @ObservationIgnored private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "touch")
@@ -24,15 +27,28 @@ final class TouchController {
     func attach(to window: NSWindow, display: ConnectedDisplay) {
         self.window = window
         mapper = TouchMapper(size: display.frame.size, rotation: display.rotation)
+        calibrationKey = "calibration.\(display.id)"
+        calibration = UserDefaults.standard.data(forKey: calibrationKey).flatMap { try? JSONDecoder().decode(Calibration.self, from: $0) } ?? Calibration()
+        mapper.calibration = calibration
         guard device == nil || devicePanel != display.panel else { return }
         stop()
         let device = TouchDevice(panel: display.panel)
-        device.onState = { [weak self] in self?.state = $0 }
+        device.onState = { [weak self] in
+            self?.state = $0
+            if $0 == .needsPermission { self?.onNeedsPermission() }
+        }
         device.onContacts = { [weak self] in self?.receive($0) }
         device.onLost = { [weak self] in self?.lose() }
         self.device = device
         devicePanel = display.panel
         device.start()
+    }
+
+    /// nil removes the calibration.
+    func calibrate(_ new: Calibration?) {
+        calibration = new ?? Calibration()
+        mapper.calibration = calibration
+        UserDefaults.standard.set(new.flatMap { try? JSONEncoder().encode($0) }, forKey: calibrationKey)
     }
 
     func stop() {

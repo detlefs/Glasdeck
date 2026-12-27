@@ -1,5 +1,6 @@
 import AppKit
 import GlasdeckKit
+import os
 import SwiftUI
 
 struct ConnectedDisplay: Identifiable, Equatable {
@@ -22,20 +23,50 @@ struct ConnectedDisplay: Identifiable, Equatable {
 
 /// State shared by the dashboard and the settings window.
 @Observable @MainActor
-final class AppModel {
+final class AppModel: NSObject, NSWindowDelegate {
+    enum Notice: Equatable {
+        case newerProfile(Int)
+        case damagedProfile(URL)
+        case notSaved(String)
+    }
+
     private(set) var displays: [ConnectedDisplay] = []
     /// Display chosen by the user; nil until then, a known touch panel is used automatically.
     private(set) var chosenDisplay = UserDefaults.standard.string(forKey: "display")
-    private(set) var cellMM = CellGrid.defaultCell
     /// Diagonal in inches entered by the user; nil uses the detected size.
     private(set) var diagonalCorrection: Double?
     var showsDashboard = true { didSet { refresh() } }
-    var page = 0
-    let pages = Page.demo
+    var showsTouchTest = false
+    private(set) var page = 0
+    private(set) var history = History(Profile.initial)
+    var settingsSection = SettingsView.Section.widgets
+    private(set) var update: Release?
+    /// Problem with the stored profile that the user has to know about.
+    private(set) var notice: Notice?
+
     let touch = TouchController()
+    let system = SystemFeed()
+    let weather = WeatherFeed()
+    let calendar = CalendarFeed()
+    let media = MediaFeed()
+    let connections: ConnectionStore
+    @ObservationIgnored private(set) lazy var actions = ActionRunner(model: self)
+    let storage: ProfileStorage
 
     @ObservationIgnored private lazy var dashboard = DashboardWindow(model: self)
     @ObservationIgnored private var settingsWindow: NSWindow?
+    /// Display whose profile is loaded. It stays loaded while the display is unplugged.
+    @ObservationIgnored private var profileKey: String?
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private var rotation: Task<Void, Never>?
+    @ObservationIgnored private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "profile")
+
+    init(storage: ProfileStorage = .standard) {
+        self.storage = storage
+        connections = ConnectionStore(folder: storage.folder)
+    }
+
+    // MARK: - Display
 
     /// The main display carries the settings, so it is never covered by the dashboard.
     var candidates: [ConnectedDisplay] { displays.filter { !$0.isMain } }
@@ -49,16 +80,39 @@ final class AppModel {
         PhysicalSize.resolve(correction: diagonalCorrection, panel: display.panel, reported: display.reportedMM, pixels: display.frame.size)
     }
 
-    func grid(of display: ConnectedDisplay) -> CellGrid {
-        CellGrid(size: display.frame.size, sizeMM: sizeMM(of: display), cellMM: cellMM)
+    /// Size in points and millimetres of the dashboard; while no display is connected, those of the last one.
+    private(set) var canvas = (size: CGSize(width: 2560, height: 720), mm: PhysicalSize.fromDiagonal(KnownPanel.xeneonEdge.diagonalInches, pixels: CGSize(width: 2560, height: 720)))
+
+    var grid: CellGrid {
+        CellGrid(size: canvas.size, sizeMM: canvas.mm, cellMM: profile.cellMM, navigation: profile.navigation.size)
     }
 
     func start() {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        touch.onNeedsPermission = { [weak self] in
+            self?.settingsSection = .display
+            self?.openSettings()
+        }
         refresh()
-        if target == nil { openSettings() }
+        checkForUpdate()
+        if target == nil || notice != nil { openSettings() }
+    }
+
+    /// Once a day, unless the user has turned it off.
+    private func checkForUpdate() {
+        Task { [weak self] in
+            while !Task.isCancelled {
+                if UserDefaults.standard.object(forKey: "checksForUpdates") as? Bool ?? true {
+                    let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+                    do { self?.update = try await Release.newest(than: current, repository: "detlefs/Glasdeck") } catch {
+                        self?.log.notice("update check failed: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
+                try? await Task.sleep(for: .seconds(86400), tolerance: .seconds(600))
+            }
+        }
     }
 
     func choose(_ id: String?) {
@@ -67,30 +121,23 @@ final class AppModel {
         refresh()
     }
 
-    func setCell(_ mm: Double) {
-        guard let target else { return }
-        cellMM = mm
-        UserDefaults.standard.set(mm, forKey: "cellMM.\(target.id)")
-    }
-
     func setDiagonal(_ inches: Double?) {
         guard let target else { return }
         diagonalCorrection = inches.flatMap { PhysicalSize.diagonalRange.contains($0) ? $0 : nil }
         UserDefaults.standard.set(diagonalCorrection, forKey: "diagonal.\(target.id)")
-    }
-
-    func go(to index: Int) {
-        page = min(max(index, 0), pages.count - 1)
+        canvas.mm = sizeMM(of: target)
     }
 
     /// Moves the dashboard to its display; called on every change of the screen setup.
     private func refresh() {
         displays = ConnectedDisplay.all()
         if let target {
-            let defaults = UserDefaults.standard
-            cellMM = defaults.object(forKey: "cellMM.\(target.id)") as? Double ?? CellGrid.defaultCell
-            diagonalCorrection = defaults.object(forKey: "diagonal.\(target.id)") as? Double
+            diagonalCorrection = UserDefaults.standard.object(forKey: "diagonal.\(target.id)") as? Double
+            canvas = (target.frame.size, sizeMM(of: target))
+            UserDefaults.standard.set(target.id, forKey: "lastDisplay")
         }
+        // Without a display, the profile of the last one can still be edited.
+        if let key = target?.id ?? profileKey ?? UserDefaults.standard.string(forKey: "lastDisplay"), key != profileKey { load(key) }
         if let target, showsDashboard {
             dashboard.show(on: target)
             touch.attach(to: dashboard.panel, display: target)
@@ -98,15 +145,144 @@ final class AppModel {
             dashboard.hide()
             touch.stop()
         }
+        updateFeeds()
     }
+
+    // MARK: - Profile
+
+    var profile: Profile { history.value }
+
+    /// All changes go through here, so that every one can be undone and is saved. Changes with
+    /// the same key in quick succession count as one.
+    func edit(_ key: String? = nil, _ change: (inout Profile) -> Void) {
+        var next = profile
+        change(&next)
+        guard next != profile else { return }
+        history.change(next, key: key)
+        profileChanged()
+    }
+
+    func undo() { history.undo(); profileChanged() }
+    func redo() { history.redo(); profileChanged() }
+
+    /// Binding for a control of the settings.
+    func binding<Value>(_ path: WritableKeyPath<Profile, Value>) -> Binding<Value> {
+        Binding { self.profile[keyPath: path] } set: { value in self.edit("\(path)") { $0[keyPath: path] = value } }
+    }
+
+    private func profileChanged() {
+        page = min(page, profile.pages.count - 1)
+        updateFeeds()
+        guard !isReadOnly else { return }
+        pendingSave?.cancel()
+        pendingSave = Task {
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            save()
+        }
+    }
+
+    /// A profile of a newer version is never overwritten.
+    var isReadOnly: Bool { if case .newerProfile = notice { true } else { false } }
+
+    private func save() {
+        pendingSave = nil
+        guard let profileKey, !isReadOnly else { return }
+        do {
+            try storage.save(profile, key: profileKey)
+            if case .notSaved = notice { notice = nil }
+        } catch {
+            log.error("save failed: \(error.localizedDescription, privacy: .public)")
+            notice = .notSaved(error.localizedDescription)
+        }
+    }
+
+    /// Writes changes that are still waiting.
+    func flush() {
+        guard let pendingSave else { return }
+        pendingSave.cancel()
+        save()
+    }
+
+    private func load(_ key: String) {
+        flush()
+        profileKey = key
+        notice = nil
+        page = 0
+        var profile = Profile.initial
+        // Version 0.1 kept the cell size in the preferences.
+        if let cell = UserDefaults.standard.object(forKey: "cellMM.\(key)") as? Double { profile.cellMM = cell }
+        do {
+            switch try storage.load(key) {
+            case let .profile(stored): profile = stored
+            case .missing: break
+            case let .newer(version): notice = .newerProfile(version)
+            case let .damaged(url): notice = .damagedProfile(url)
+            }
+        } catch {
+            log.error("load failed: \(error.localizedDescription, privacy: .public)")
+            // The file may be fine, so it must not be replaced by the default.
+            profileKey = nil
+            notice = .notSaved(error.localizedDescription)
+        }
+        history = History(profile)
+    }
+
+    var backups: [URL] {
+        guard let profileKey else { return [] }
+        do { return try storage.backups(profileKey) } catch {
+            log.error("backups: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
+
+    // MARK: - Pages
+
+    func go(to index: Int) {
+        page = min(max(index, 0), profile.pages.count - 1)
+        scheduleRotation()
+    }
+
+    /// Next page after a pause without a page change. Stands still while the settings are open.
+    private func scheduleRotation() {
+        rotation?.cancel()
+        let seconds = profile.navigation.rotation
+        guard seconds > 0, profile.pages.count > 1, target != nil, showsDashboard, !settingsAreOpen else { return }
+        rotation = Task {
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            while !touch.contacts.isEmpty {
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            }
+            withAnimation(.snappy(duration: 0.35)) { go(to: (page + 1) % profile.pages.count) }
+        }
+    }
+
+    /// Measures and loads only what the pages show, and nothing while nobody can see it.
+    private func updateFeeds() {
+        scheduleRotation()
+        let visible = (target != nil && showsDashboard) || settingsAreOpen
+        let widgets = visible ? profile.pages.flatMap(\.widgets) : []
+        system.topics = widgets.reduce(into: SystemTopics(visible ? profile.navigation.items.map(\.gauge.topics) : [])) { $0.formUnion($1.kind.topics) }
+        calendar.needed = Set(widgets.compactMap { $0.kind == .calendar ? .event : $0.kind == .reminders ? .reminder : nil })
+        connections.needed = widgets.reduce(into: [:]) { needed, widget in
+            guard widget.kind.connection != nil, let id = widget.options.connection else { return }
+            needed[id, default: []].formUnion(widget.kind == .homeAssistant ? widget.options.entities : [])
+        }
+        weather.cities = Set(widgets.compactMap { $0.kind == .weather ? $0.options.city : nil })
+    }
+
+    // MARK: - Settings window
+
+    private var settingsAreOpen: Bool { settingsWindow?.isVisible == true }
 
     func openSettings() {
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: self)))
             window.title = "Glasdeck"
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: 560, height: 640))
+            window.delegate = self
+            window.setContentSize(NSSize(width: 1240, height: 820))
+            window.contentMinSize = NSSize(width: 980, height: 620)
             settingsWindow = window
         }
         guard let settingsWindow else { return }
@@ -119,6 +295,13 @@ final class AppModel {
         settingsWindow.makeKeyAndOrderFront(nil)
         // macOS may refuse to activate the app after a touch; the window has to appear anyway.
         settingsWindow.orderFrontRegardless()
+        updateFeeds()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        flush()
+        // The window still counts as visible at this point.
+        Task { updateFeeds() }
     }
 
     /// Number of the settings window while it can be seen.

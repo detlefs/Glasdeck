@@ -1,0 +1,220 @@
+import EventKit
+import GlasdeckKit
+import SwiftUI
+
+struct CalendarWidget: View {
+    let widget: Widget, title: String, feed: CalendarFeed
+    @Environment(\.metrics) private var m
+    @Environment(\.style) private var style
+
+    var body: some View {
+        if feed.access[.event] != .fullAccess {
+            Unavailable(title: title, symbol: "calendar", message: "Allow access in the settings.")
+        } else {
+            TimelineView(.everyMinute) { context in
+                let lists = widget.options.lists
+                let events = feed.events.filter { $0.end > context.date && (lists.isEmpty || lists.contains($0.list)) }
+                VStack(alignment: .leading, spacing: m.gap) {
+                    Header(title: title, symbol: "calendar", trailing: context.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                    if events.isEmpty { Empty(text: "No events") } else {
+                        ForEach(events.prefix(rowCount(m))) { event in row(event, now: context.date) }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ event: CalendarFeed.Event, now: Date) -> some View {
+        let isNow = !event.allDay && event.start <= now
+        return Row(color: Color(hex: event.color.rgb), isActive: isNow, title: event.title, lead: lead(event), trailing: isNow ? String(localized: "now") : m.w > 3 && !event.allDay ? Duration.seconds(event.end.timeIntervalSince(event.start)).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)) : "")
+    }
+
+    private func lead(_ event: CalendarFeed.Event) -> String {
+        let calendar = Calendar.autoupdatingCurrent
+        if calendar.isDateInToday(event.start) || event.start < .now { return event.allDay ? String(localized: "Today") : event.start.formatted(date: .omitted, time: .shortened) }
+        return event.start.formatted(.dateTime.weekday(.abbreviated)) + (event.allDay ? "" : " " + event.start.formatted(date: .omitted, time: .shortened))
+    }
+}
+
+private func rowCount(_ m: Metrics) -> Int { max(Int((Double(m.h) - 0.75) / 0.42), 1) }
+
+private struct Row: View {
+    let color: Color, isActive: Bool, title: String, lead: String, trailing: String
+    @Environment(\.metrics) private var m
+    @Environment(\.style) private var style
+
+    var body: some View {
+        HStack(spacing: m.text * 0.7) {
+            Capsule().fill(color).frame(width: 5)
+            Text(verbatim: lead).fontWeight(.semibold).frame(width: m.text * 5.2, alignment: .leading).minimumScaleFactor(0.7)
+            Text(verbatim: title)
+            Spacer(minLength: 0)
+            Text(verbatim: trailing).font(.system(size: m.text * 0.88)).opacity(0.75)
+        }
+        .foregroundStyle(isActive ? style.heroInk : style.ink)
+        .padding(.horizontal, m.text * 0.5).padding(.vertical, m.text * 0.3)
+        .frame(height: m.unit * 0.33)
+        .background(isActive ? style.hero : style.track.opacity(0.6), in: .rect(cornerRadius: m.unit * style.radius * 0.4))
+    }
+}
+
+private struct Empty: View {
+    let text: LocalizedStringKey
+    @Environment(\.style) private var style
+
+    var body: some View { Text(text).foregroundStyle(style.muted).frame(maxWidth: .infinity, maxHeight: .infinity) }
+}
+
+struct RemindersWidget: View {
+    let widget: Widget, title: String, feed: CalendarFeed
+    @Environment(\.metrics) private var m
+    @Environment(\.style) private var style
+
+    var body: some View {
+        if feed.access[.reminder] != .fullAccess {
+            Unavailable(title: title, symbol: "checklist", message: "Allow access in the settings.")
+        } else {
+            let lists = widget.options.lists, tasks = feed.tasks.filter { lists.isEmpty || lists.contains($0.list) }
+            VStack(alignment: .leading, spacing: m.gap) {
+                Header(title: title, symbol: "checklist", trailing: tasks.count.formatted())
+                if tasks.isEmpty { Empty(text: "Nothing to do") } else {
+                    ForEach(tasks.prefix(rowCount(m))) { task in
+                        HStack(spacing: m.text * 0.7) {
+                            Button { withAnimation { feed.complete(task) } } label: {
+                                Circle().strokeBorder(Color(hex: task.color.rgb), lineWidth: 2.5).frame(width: m.unit * 0.24, height: m.unit * 0.24)
+                                    .frame(width: m.unit * 0.45, height: m.unit * 0.33).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Complete \(task.title)")
+                            Text(verbatim: task.title)
+                            Spacer(minLength: 0)
+                            if let due = task.due {
+                                Text(due, format: .dateTime.day().month(.abbreviated)).font(.system(size: m.text * 0.88)).foregroundStyle(due < .now ? style.warning : style.muted)
+                            }
+                        }
+                        .frame(height: m.unit * 0.33)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+struct MediaWidget: View {
+    let title: String, feed: MediaFeed
+    @Environment(\.metrics) private var m
+    @Environment(\.style) private var style
+
+    var body: some View {
+        HStack(spacing: m.unit * 0.2) {
+            if m.w > 3, let icon = feed.icon {
+                Image(nsImage: icon).resizable().scaledToFit().frame(maxWidth: m.unit * 1.5)
+            }
+            VStack(alignment: .leading, spacing: m.unit * 0.05) {
+                Text(verbatim: feed.title.isEmpty ? title : feed.title).font(.system(size: m.text * 1.5, weight: .bold))
+                Text(verbatim: feed.isRefused ? String(localized: "Allow the control in System Settings › Privacy › Automation.") : feed.title.isEmpty ? String(localized: "Nothing is playing") : feed.artist)
+                    .foregroundStyle(style.muted).lineLimit(feed.isRefused ? 2 : 1)
+                Spacer(minLength: 0)
+                HStack(spacing: m.unit * 0.12) {
+                    button("backward.fill", "Previous title", .previous)
+                    button(feed.isPlaying ? "pause.fill" : "play.fill", feed.isPlaying ? "Pause" : "Play", .playPause)
+                    button("forward.fill", "Next title", .next)
+                }
+                .buttonStyle(TouchButtonStyle())
+            }
+        }
+    }
+
+    private func button(_ symbol: String, _ label: LocalizedStringKey, _ command: MediaFeed.Command) -> some View {
+        Button { Task { await feed.send(command) } } label: {
+            Image(systemName: symbol).font(.system(size: m.unit * 0.24)).frame(maxWidth: .infinity, minHeight: m.unit * 0.55)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// Values of Home Assistant, Proxmox, GitHub or Claude.
+struct ConnectionWidget: View {
+    let widget: Widget, title: String, store: ConnectionStore, actions: ActionRunner
+    @Environment(\.metrics) private var m
+    @Environment(\.style) private var style
+
+    var body: some View {
+        let symbol = widget.kind.symbol
+        if let connection = store[widget.options.connection], connection.kind == widget.kind.connection {
+            if !connection.isOn {
+                Unavailable(title: title, symbol: symbol, message: "The connection is switched off.")
+            } else {
+                switch store.states[connection.id] ?? .loading {
+                case .loading: Unavailable(title: title, symbol: symbol, message: "Loading …")
+                case let .failed(error): Unavailable(title: title, symbol: symbol, message: "\(error.map { describe($0) } ?? String(localized: "No connection. Trying again."))")
+                case let .ready(readings): content(shown(readings), connection: connection, symbol: symbol)
+                }
+            }
+        } else {
+            Unavailable(title: title, symbol: symbol, message: "Choose a connection in the settings.")
+        }
+    }
+
+    /// Home Assistant delivers what all widgets of the connection need; this one shows its own choice.
+    private func shown(_ readings: [Reading]) -> [Reading] {
+        guard widget.kind == .homeAssistant else { return readings }
+        return widget.options.entities.compactMap { id in readings.first { $0.id == id } }
+    }
+
+    @ViewBuilder private func content(_ readings: [Reading], connection: Connection, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: m.gap) {
+            Header(title: title, symbol: symbol)
+            if readings.isEmpty {
+                Empty(text: widget.kind == .homeAssistant ? "Choose entities in the settings." : "No values")
+            } else {
+                ForEach(readings.prefix(rowCount(m))) { reading in
+                    if let isOn = reading.isOn {
+                        Button { toggle(reading, connection) } label: {
+                            row(reading, value: isOn ? String(localized: "On") : String(localized: "Off"), isOn: isOn)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        row(reading, value: reading.value, isOn: false)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func row(_ reading: Reading, value: String, isOn: Bool) -> some View {
+        HStack(spacing: m.text * 0.7) {
+            Text(verbatim: label(reading)).truncationMode(.middle)
+            if let share = reading.share, m.w > 3 { Cells(value: share, count: 16) } else { Spacer(minLength: 0) }
+            Text(verbatim: value).fontWeight(.bold).fixedSize()
+        }
+        .foregroundStyle(isOn ? style.heroInk : style.ink)
+        .padding(.horizontal, m.text * 0.6)
+        .frame(height: m.unit * 0.33)
+        .background(isOn ? style.hero : style.track.opacity(0.6), in: .rect(cornerRadius: m.unit * style.radius * 0.4))
+        .contentShape(.rect)
+    }
+
+    private func label(_ reading: Reading) -> String {
+        switch (widget.kind, reading.id) {
+        case (.github, "reviews"): String(localized: "Reviews for me")
+        case (.github, "pulls"): String(localized: "My pull requests")
+        case (.github, "issues"): String(localized: "Issues for me")
+        case (.claude, "today"): String(localized: "Today")
+        case (.claude, "month"): String(localized: "This month")
+        default: reading.label
+        }
+    }
+
+    private func toggle(_ reading: Reading, _ connection: Connection) {
+        var action = Action()
+        action.kind = .homeAssistant
+        action.connection = connection.id
+        action.method = "homeassistant.toggle"
+        action.target = reading.id
+        actions.run(action, for: widget.id)
+    }
+}

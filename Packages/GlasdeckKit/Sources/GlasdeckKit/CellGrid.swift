@@ -5,7 +5,6 @@ import CoreGraphics
 public struct CellGrid: Equatable, Sendable {
     public static let cellRange = 14.0...30.0
     public static let defaultCell = 20.0
-    static let navHeightMM = 9.0
 
     public let columns: Int
     public let rows: Int
@@ -19,10 +18,10 @@ public struct CellGrid: Equatable, Sendable {
     /// - Parameters:
     ///   - size: display size in points
     ///   - sizeMM: physical size in millimetres
-    public init(size: CGSize, sizeMM: CGSize, cellMM: Double = defaultCell) {
+    public init(size: CGSize, sizeMM: CGSize, cellMM: Double = defaultCell, navigation: Navigation.Size = .small) {
         let cell = min(max(cellMM, Self.cellRange.lowerBound), Self.cellRange.upperBound)
         let heightMM = max(sizeMM.height, 1)
-        navHeight = min((Self.navHeightMM * size.height / heightMM).rounded(), size.height / 4)
+        navHeight = min(((navigation == .small ? 9 : 13) * size.height / heightMM).rounded(), size.height / 4)
         let area = size.height - navHeight
         columns = max(1, Int((sizeMM.width / cell).rounded()))
         rows = max(1, Int((heightMM * area / max(size.height, 1) / cell).rounded()))

@@ -1,0 +1,101 @@
+import Foundation
+import Testing
+@testable import GlasdeckKit
+
+/// Answers requests without a network and records them.
+private final class MockServer: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var answers: [String: (Int, String)] = [:]
+    nonisolated(unsafe) static var requests: [URLRequest] = []
+    private static let lock = NSLock()
+
+    static var configuration: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockServer.self]
+        return configuration
+    }
+
+    static func reset(_ new: [String: (Int, String)]) { lock.withLock { answers = new; requests = [] } }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let url = request.url!
+        let (status, body) = Self.lock.withLock {
+            Self.requests.append(request)
+            return Self.answers[url.path()] ?? (404, "")
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+@Suite(.serialized) struct ConnectionTests {
+    private func client(_ kind: Connection.Kind, _ address: String = "", secret: String = "s3cret") -> ConnectionClient {
+        var connection = Connection(kind: kind, name: "Test")
+        connection.address = address
+        return ConnectionClient(connection, secret: secret, configuration: MockServer.configuration)
+    }
+
+    @Test func homeAssistant() async throws {
+        MockServer.reset([
+            "/api/states/light.desk": (200, #"{"entity_id":"light.desk","state":"on","attributes":{"friendly_name":"Desk"}}"#),
+            "/api/states/sensor.soc": (200, #"{"entity_id":"sensor.soc","state":"42","attributes":{"unit_of_measurement":"%"}}"#),
+            "/api/services/light/toggle": (200, "[]"),
+        ])
+        let ha = client(.homeAssistant, "http://ha.local:8123/")
+        let readings = try await ha.read(entities: ["sensor.soc", "light.desk", "sensor.gone", "../../evil"])
+        #expect(readings == [
+            Reading(id: "sensor.soc", label: "sensor.soc", value: "42 %", share: 0.42),
+            Reading(id: "light.desk", label: "Desk", value: "on", isOn: true),
+            Reading(id: "sensor.gone", label: "sensor.gone", value: "?"),
+        ])
+        #expect(MockServer.requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == "Bearer s3cret" && $0.url?.host() == "ha.local" })
+        try await ha.call("light.toggle", entity: "light.desk")
+        #expect(MockServer.requests.last?.httpMethod == "POST")
+        await #expect(throws: ConnectionError.unexpectedAnswer) { try await ha.call("light/../../x", entity: "light.desk") }
+    }
+
+    @Test func proxmox() async throws {
+        MockServer.reset(["/api2/json/cluster/resources": (200, """
+        {"data":[{"type":"node","node":"pve2","status":"offline"},{"type":"node","node":"pve1","status":"online","cpu":0.123,"mem":50,"maxmem":100},
+        {"type":"qemu","status":"running"},{"type":"qemu","status":"stopped"},{"type":"qemu","status":"stopped","template":1},{"type":"lxc","status":"running"},{"type":"storage","status":"available"}]}
+        """)])
+        let readings = try await client(.proxmox, "https://pve.lan:8006", secret: "root@pam!deck=uuid").read()
+        #expect(readings.map(\.value) == ["12 %", "50 %", "offline", "1/2", "1/1"])
+        #expect(MockServer.requests[0].value(forHTTPHeaderField: "Authorization") == "PVEAPIToken=root@pam!deck=uuid")
+    }
+
+    @Test func github() async throws {
+        MockServer.reset(["/search/issues": (200, #"{"total_count":7,"items":[]}"#)])
+        #expect(try await client(.github).read().map(\.value) == ["7", "7", "7"])
+        #expect(MockServer.requests.count == 3 && MockServer.requests.allSatisfy { $0.url?.host() == "api.github.com" })
+    }
+
+    @Test func claude() async throws {
+        MockServer.reset(["/v1/organizations/analytics/cost": (200, """
+        {"data":[{"starting_at":"2026-09-02T00:00:00Z","cost":{"amount":"150.000000"}},{"starting_at":"2026-09-01T00:00:00Z","cost":{"amount":"1000.000000"}}],"has_more":false}
+        """)])
+        let readings = try await client(.claude).read(now: Date("2026-09-02T10:00:00Z", strategy: .iso8601))
+        #expect(readings.map(\.value) == [1.5, 11.5].map { $0.formatted(.currency(code: "USD")) })
+        let url = try #require(MockServer.requests[0].url?.absoluteString)
+        #expect(url.contains("starting_at=2026-09-01T00:00:00Z") && url.contains("ending_at=2026-09-03T00:00:00Z"))
+        #expect(MockServer.requests[0].value(forHTTPHeaderField: "x-api-key") == "s3cret")
+    }
+
+    @Test func errors() async {
+        MockServer.reset(["/api2/json/cluster/resources": (401, "")])
+        await #expect(throws: ConnectionError.refused) { try await client(.proxmox, "https://pve.lan").read() }
+        await #expect(throws: ConnectionError.noSecret) { try await client(.proxmox, "https://pve.lan", secret: "").read() }
+        for address in ["", "pve.lan", "ftp://pve.lan", "https://user:pw@pve.lan", "file:///etc/passwd"] {
+            await #expect(throws: ConnectionError.badAddress) { try await client(.proxmox, address).read() }
+        }
+        await #expect(throws: ConnectionError.badAddress) { try await client(.homeAssistant, "https://ha.lan").send("GET", "@evil.example/") }
+    }
+
+    @Test func weather() async throws {
+        let forecast = try OpenMeteo.parse(Data(#"{"current":{"time":1,"temperature_2m":3.4,"weather_code":61,"wind_speed_10m":12,"is_day":0},"hourly":{"time":[0,3600],"temperature_2m":[3.4,null],"precipitation_probability":[50,null]}}"#.utf8))
+        #expect(forecast.hours == [.init(time: Date(timeIntervalSince1970: 0), temperature: 3.4, rain: 0.5)] && !forecast.isDay)
+    }
+}

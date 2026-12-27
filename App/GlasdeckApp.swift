@@ -1,3 +1,4 @@
+import GlasdeckKit
 import SwiftUI
 
 @main
@@ -9,6 +10,9 @@ struct GlasdeckApp: App {
             Button("Settings…") { delegate.model.openSettings() }
                 .keyboardShortcut(",")
             Toggle("Show dashboard", isOn: Bindable(delegate.model).showsDashboard)
+            if let update = delegate.model.update {
+                Link("Version \(update.version) is available", destination: update.page)
+            }
             Divider()
             Button("Quit Glasdeck") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
@@ -17,7 +21,12 @@ struct GlasdeckApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    #if DEBUG
+    /// The self-test must not touch the profile of the user.
+    let model = AppModel(storage: CommandLine.arguments.contains("--selftest") ? ProfileStorage(folder: .temporaryDirectory.appending(path: "glasdeck-selftest-\(UUID().uuidString)")) : .standard)
+    #else
     let model = AppModel()
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.start()
@@ -27,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        model.flush()
         model.touch.stop()
     }
 
