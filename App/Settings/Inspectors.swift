@@ -96,6 +96,15 @@ struct WidgetInspector: View {
                 Slider(value: bind(\.options.warning, 90), in: 40...110, step: 5) { Text("Warning at \(widget.options.warning.text()) °C") }
                 rate
             }
+        case .batteries:
+            Section("Options") {
+                Picker("Show level as", selection: bind(\.options.showsBars, false)) {
+                    Text("Percent").tag(false)
+                    Text("Bar").tag(true)
+                }
+                .pickerStyle(.segmented)
+                Text("Shows the battery of the Mac and connected Bluetooth devices that report their level to macOS.").foregroundStyle(.secondary)
+            }
         case .cpu, .gpu, .memory, .network, .processes:
             Section("Options") { rate }
         case .key: KeyInspector(model: model, id: id, key: bind(\.options.key, Key()))

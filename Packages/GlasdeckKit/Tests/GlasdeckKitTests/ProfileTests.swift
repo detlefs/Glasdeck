@@ -60,6 +60,12 @@ struct ProfileTests {
         #expect(activate("finder") == 3 && activate("mail") == 2 && activate("finder") == 3)
     }
 
+    /// Sample of format 5: stays readable, and new options have their defaults.
+    @Test func readsVersion5() throws {
+        let profile = try ProfileFile.decode(Data(#"{"format": "glasdeck.profile", "version": 5, "cell": 40, "pages": [{"name": "a", "apps": ["com.apple.Safari"], "widgets": [{"kind": "cpu", "place": {"x":0,"y":0,"w":9,"h":9}, "options": {"warning": 80}}]}]}"#.utf8))
+        #expect(profile.pages[0].apps == ["com.apple.Safari"] && profile.pages[0].widgets[0].options.warning == 80 && !profile.pages[0].widgets[0].options.showsBars)
+    }
+
     @Test func readsVersion3() throws {
         let profile = try ProfileFile.decode(Self.version3)
         #expect(profile.cellMM == 18 && profile.cell == 40 && profile.navigation.size == .large && profile.navigation.rotation == 30)
@@ -150,9 +156,9 @@ struct ProfileStorageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let storage = ProfileStorage(folder: folder)
         try FileManager.default.createDirectory(at: storage.file("a").deletingLastPathComponent(), withIntermediateDirectories: true)
-        let newer = Data(#"{"format": "glasdeck.profile", "version": 6}"#.utf8)
+        let newer = Data(#"{"format": "glasdeck.profile", "version": 7}"#.utf8)
         try newer.write(to: storage.file("a"))
-        #expect(try storage.load("a") == .newer(6))
+        #expect(try storage.load("a") == .newer(7))
         #expect(try Data(contentsOf: storage.file("a")) == newer)
         try Data("broken".utf8).write(to: storage.file("b"))
         guard case let .damaged(aside) = try storage.load("b") else { Issue.record("not damaged"); return }
@@ -191,6 +197,19 @@ struct SystemSamplerTests {
         #expect(pressure.share > 0 && pressure.share < 1)
         #expect(sample.traffic != nil && !sample.volumes.isEmpty && sample.processCount > 10)
         #expect(await sampler.sample([]) == SystemSample())
+    }
+
+    /// Descriptions as macOS returns them. The one of the Mac follows the documentation of IOKit.
+    @Test func readsBatteries() {
+        let mac: [String: Any] = ["Type": "InternalBattery", "Name": "InternalBattery-0", "Is Present": true, "Current Capacity": 64, "Max Capacity": 100, "Is Charging": true, "Power Source ID": 1]
+        let mouse: [String: Any] = ["Type": "Accessory Source", "Name": "MX Master 3S", "Accessory Category": "Mouse", "Current Capacity": 15, "Max Capacity": 100, "Low Warn Level": 20, "Power Source ID": 2]
+        let pods: [String: Any] = ["Type": "Accessory Source", "Name": "AirPods", "Accessory Category": "Headset", "Current Capacity": 80, "Max Capacity": 100, "Power Source ID": 3,
+                                   "Combined Parts": [["Part Identifier": "Left", "Current Capacity": 80, "Max Capacity": 100], ["Part Identifier": "Right", "Current Capacity": 90, "Max Capacity": 100]]]
+        let empty: [String: Any] = ["Type": "InternalBattery", "Is Present": false, "Current Capacity": 0, "Max Capacity": 100]
+        let list = SystemSampler.batteries([pods, empty, ["Name": "broken", "Max Capacity": 0, "Current Capacity": 5], mouse, mac])
+        #expect(list == [.init(id: 1, name: "InternalBattery-0", kind: .mac, level: 0.64, isCharging: true),
+                         .init(id: 2, name: "MX Master 3S", kind: .mouse, level: 0.15, isLow: true),
+                         .init(id: 3, name: "AirPods", kind: .headphones, level: 0.8, parts: [.init(name: "Left", level: 0.8), .init(name: "Right", level: 0.9)])])
     }
 
     @Test func groupsProcesses() {

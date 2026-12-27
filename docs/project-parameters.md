@@ -254,6 +254,7 @@ Must be included:
 - [x] pages, navigation bar, backgrounds, themes including "no glass"
 - [x] settings window with live preview, undo and redo
 - [x] widgets in three looks: clock, weather, CPU, GPU, memory, disk, network, temperature, processes
+- [x] battery levels of the Mac and connected Bluetooth devices, as numbers or bars
 - [x] widgets: calendar, reminders, media, note, key
 - [x] actions as listed in section 5
 - [x] connections: Home Assistant, Calendar, Reminders, Music, Spotify, Proxmox, GitHub (decided), Claude

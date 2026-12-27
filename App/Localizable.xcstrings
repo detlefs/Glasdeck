@@ -441,6 +441,26 @@
         }
       }
     },
+    "Bar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balken"
+          }
+        }
+      }
+    },
+    "Batteries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batterien"
+          }
+        }
+      }
+    },
     "Battery" : {
       "localizations" : {
         "de" : {
@@ -537,6 +557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Case" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Case"
           }
         }
       }
@@ -1499,6 +1529,16 @@
         }
       }
     },
+    "L" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L"
+          }
+        }
+      }
+    },
     "Label" : {
       "localizations" : {
         "de" : {
@@ -1635,6 +1675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tiefstwert"
+          }
+        }
+      }
+    },
+    "Mac and Bluetooth devices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac und Bluetooth-Geräte"
           }
         }
       }
@@ -1896,6 +1946,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Verbindung. Neuer Versuch folgt."
+          }
+        }
+      }
+    },
+    "No device reports a battery level." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Gerät meldet einen Batteriestand."
           }
         }
       }
@@ -2346,6 +2406,16 @@
         }
       }
     },
+    "Percent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prozent"
+          }
+        }
+      }
+    },
     "Permission" : {
       "localizations" : {
         "de" : {
@@ -2573,6 +2643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beende andere Programme, die das Panel nutzen, zum Beispiel Fremkit, Dashledge oder iCUE."
+          }
+        }
+      }
+    },
+    "R" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R"
           }
         }
       }
@@ -2917,6 +2997,16 @@
         }
       }
     },
+    "Show level as" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllstand anzeigen als"
+          }
+        }
+      }
+    },
     "Show seconds" : {
       "localizations" : {
         "de" : {
@@ -2963,6 +3053,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angezeigte Werte"
+          }
+        }
+      }
+    },
+    "Shows the battery of the Mac and connected Bluetooth devices that report their level to macOS." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Batterie des Macs und verbundene Bluetooth-Geräte, die ihren Stand an macOS melden."
           }
         }
       }
@@ -3553,6 +3653,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drittsysteme"
+          }
+        }
+      }
+    },
+    "This Mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac"
           }
         }
       }

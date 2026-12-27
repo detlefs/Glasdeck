@@ -10,7 +10,7 @@ import Foundation
 public struct Profile: Codable, Equatable, Sendable {
     public static let format = "glasdeck.profile"
     /// Versions 1 and 2 belonged to the HTML prototype and are not read.
-    public static let currentVersion = 5
+    public static let currentVersion = 6
 
     /// Wanted size of a grid cell in pixels.
     public var cell = CellGrid.defaultCell
@@ -168,7 +168,7 @@ public struct Background: Codable, Equatable, Sendable {
 
 public struct Widget: Codable, Equatable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable, CaseIterable, Identifiable {
-        case cpu, gpu, memory, disk, network, temperature, processes
+        case cpu, gpu, memory, disk, network, temperature, processes, batteries
         case clock, weather, calendar, reminders, media, note, key
         case homeAssistant, proxmox, github, claude, claudeSessions, claudeLimits
         public var id: Self { self }
@@ -209,6 +209,8 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         public var volume = ""
         /// Temperature: warning threshold in °C.
         public var warning = 90.0
+        /// Batteries: bars instead of numbers.
+        public var showsBars = false
         /// Weather
         public var city: City?
         /// Note
@@ -412,6 +414,7 @@ extension Widget.Options {
         try c.read(.showsDigital, into: &showsDigital)
         try c.read(.volume, into: &volume)
         try c.read(.warning, into: &warning)
+        try c.read(.showsBars, into: &showsBars)
         try c.read(.city, into: &city)
         try c.read(.text, into: &text)
         try c.read(.lists, into: &lists)

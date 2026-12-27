@@ -53,14 +53,12 @@ enum SelfTest {
                 await wait(1)
                 print("info settings window is key:", NSApp.keyWindow?.windowNumber == model.visibleSettingsWindow)
                 await editorChecks(model, check)
-                model.edit { $0.night.isOn = true; $0.pages[0].apps = ["com.apple.Safari", "test.missing"] }
+                model.edit { $0.night.isOn = true; $0.pages[0].apps = ["com.apple.Chess", "test.missing"] }
                 if let key = model.addWidget(.key) { model.widget(key, \.options.key.heldAction, default: Action()).wrappedValue.kind = .media }
-                // Page 1 with its apps.
-                model.go(to: 0)
                 // One picture of each section; the numbers are the rows of the sidebar.
                 if let window = NSApp.windows.first(where: { $0.windowNumber == model.visibleSettingsWindow }) {
                     print("settings window:", window.windowNumber)
-                    for (i, y) in [78.0, 110, 142, 174, 206, 239].enumerated() {
+                    for (i, y) in ([78, 110, 142, 174, 206, 239] as [CGFloat]).enumerated() {
                         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                             if let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 90, y: window.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(event, atStart: false) }
                         }
@@ -130,6 +128,27 @@ enum SelfTest {
                 model.edit { $0.night.isOn = true; ($0.night.start, $0.night.end) = (0, 1439) }
                 await wait(1.5)
                 print("shot 7")
+                await wait(1)
+                // What this Mac reports, then a MacBook with a low mouse, each with numbers and bars.
+                model.edit { profile in
+                    profile.night.isOn = false
+                    var bars = Widget.Options()
+                    bars.showsBars = true
+                    profile.pages[0].widgets = [(0, 16, 10), (17, 11, 8), (29, 7, 7)].flatMap { x, w, h in
+                        [Widget(.batteries, Placement(x: x, y: 0, w: w, h: h)), Widget(.batteries, Placement(x: x, y: h, w: w, h: min(h, 16 - h)), options: bars)]
+                    }
+                }
+                await wait(2)
+                print("info batteries:", model.system.data.sample.batteries.map { "\($0.kind) \(Int($0.level * 100)) %" })
+                print("shot 8")
+                await wait(1)
+                model.system.simulatedBatteries = [
+                    .init(id: 1, name: "InternalBattery-0", kind: .mac, level: 0.64, isCharging: true), .init(id: 2, name: "MX Master 3S", kind: .mouse, level: 0.15, isLow: true),
+                    .init(id: 3, name: "AirPods Pro", kind: .headphones, level: 0.8, parts: [.init(name: "Left", level: 0.8), .init(name: "Right", level: 0.9), .init(name: "Case", level: 0.35)]),
+                    .init(id: 4, name: "MX KEYS S", kind: .keyboard, level: 0.85), .init(id: 5, name: "DualSense Wireless Controller", kind: .gamepad, level: 1),
+                ]
+                await wait(1.5)
+                print("shot 9")
                 await wait(1)
                 exit(failed ? 1 : 0)
             }
@@ -249,7 +268,7 @@ enum SelfTest {
             try? await Task.sleep(for: .milliseconds(500))
         }
         model.addPage()
-        guard let clock = model.addWidget(.clock), let cpu = model.addWidget(.cpu) else { check("widgets added", false); return }
+        guard let clock = model.addWidget(.clock), let batteries = model.addWidget(.batteries) else { check("widgets added", false); return }
         try? await Task.sleep(for: .milliseconds(600))
         func place(_ id: UUID) -> Placement? { model.profile.pages[model.page].widgets.first { $0.id == id }?.place }
         guard let frame = frames["edit-\(clock)"], let before = place(clock) else { check("clock is shown in the preview", false); return }
@@ -265,8 +284,8 @@ enum SelfTest {
         check("a drag is one undo step", place(clock) == Placement(x: before.x + 32, y: before.y + 7, w: before.w, h: before.h))
         model.redo()
         check("redo brings it back", model.history.value == steps.value)
-        await drag("edit-\(cpu)", by: CGSize(width: cell.width * 20, height: 0))
-        let a = place(clock)!, b = place(cpu)!
+        await drag("edit-\(batteries)", by: CGSize(width: cell.width * 20, height: 0))
+        let a = place(clock)!, b = place(batteries)!
         check("widgets never overlap", !a.overlaps(b))
     }
 

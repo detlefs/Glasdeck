@@ -32,6 +32,7 @@ struct WidgetView: View {
         case .note: NoteWidget(widget: widget)
         case .weather: WeatherWidget(widget: widget, title: title, feed: model.weather)
         case .cpu, .gpu, .memory, .disk, .network, .temperature, .processes: SystemWidget(widget: widget, title: title, feed: model.system)
+        case .batteries: BatteriesWidget(widget: widget, title: title, batteries: model.system.data.sample.batteries)
         case .calendar: CalendarWidget(widget: widget, title: title, feed: model.calendar)
         case .reminders: RemindersWidget(widget: widget, title: title, feed: model.calendar)
         case .media: MediaWidget(title: title, feed: model.media)

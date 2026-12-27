@@ -16,6 +16,7 @@ extension Widget.Kind {
         case .network: String(localized: "Network")
         case .temperature: String(localized: "Temperature")
         case .processes: String(localized: "Processes")
+        case .batteries: String(localized: "Batteries")
         case .clock: String(localized: "Clock")
         case .weather: String(localized: "Weather")
         case .calendar: String(localized: "Calendar")
@@ -41,6 +42,7 @@ extension Widget.Kind {
         case .network: "Download and upload"
         case .temperature: "Sensors with warning limit"
         case .processes: "Top consumers"
+        case .batteries: "Mac and Bluetooth devices"
         case .clock: "Time and date"
         case .weather: "Next 24 hours"
         case .calendar: "Next events"
@@ -66,6 +68,7 @@ extension Widget.Kind {
         case .network: "arrow.up.arrow.down"
         case .temperature: "thermometer.medium"
         case .processes: "list.bullet"
+        case .batteries: "battery.75percent"
         case .clock: "clock"
         case .weather: "cloud.sun"
         case .calendar: "calendar"
@@ -84,7 +87,7 @@ extension Widget.Kind {
 
     var category: Category {
         switch self {
-        case .cpu, .gpu, .memory, .disk, .network, .temperature, .processes: .system
+        case .cpu, .gpu, .memory, .disk, .network, .temperature, .processes, .batteries: .system
         case .clock, .weather, .calendar, .reminders, .media, .note: .daily
         case .key: .actions
         case .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits: .connections
@@ -98,7 +101,7 @@ extension Widget.Kind {
         case .disk, .network: (3, 5)
         case .temperature: (3, 3)
         case .clock, .note: (4, 2)
-        case .weather, .reminders, .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits: (4, 3)
+        case .batteries, .weather, .reminders, .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits: (4, 3)
         case .calendar: (5, 3)
         case .media: (5, 2)
         case .key: (2, 2)
@@ -110,11 +113,12 @@ extension Widget.Kind {
         switch self {
         case .cpu, .gpu, .memory, .disk, .network, .temperature, .clock, .weather, .note, .claudeLimits: (2, 1)
         case .processes, .calendar, .reminders, .media, .homeAssistant, .proxmox, .github, .claude, .claudeSessions: (3, 2)
+        case .batteries: (2, 2)
         case .key: (1, 1)
         }
     }
 
-    var hasLooks: Bool { category == .system || self == .clock || self == .weather || self == .claudeLimits }
+    var hasLooks: Bool { category == .system && self != .batteries || self == .clock || self == .weather || self == .claudeLimits }
 
     var topics: SystemTopics {
         switch self {
@@ -125,6 +129,7 @@ extension Widget.Kind {
         case .network: .network
         case .temperature: .temperature
         case .processes: .processes
+        case .batteries: .batteries
         default: []
         }
     }

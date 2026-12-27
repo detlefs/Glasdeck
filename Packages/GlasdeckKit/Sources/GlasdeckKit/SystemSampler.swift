@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import IOKit.ps
 import os
 
 /// One measurement of the computer. Values that could not be read are nil or empty.
@@ -39,6 +40,40 @@ public struct SystemSample: Equatable, Sendable {
         public var id: String { name }
     }
 
+    public struct Battery: Equatable, Sendable, Identifiable {
+        public enum Kind: Sendable { case mac, ups, keyboard, mouse, trackpad, headphones, gamepad, other }
+
+        /// One of several batteries of a device: "Left", "Right" or "Case".
+        public struct Part: Equatable, Sendable {
+            public var name: String
+            public var level: Double
+
+            public init(name: String, level: Double) {
+                self.name = name
+                self.level = level
+            }
+        }
+
+        public var id: Int
+        public var name: String
+        public var kind: Kind
+        /// 0...1
+        public var level: Double
+        public var isCharging = false
+        public var isLow = false
+        public var parts: [Part] = []
+
+        public init(id: Int, name: String, kind: Kind, level: Double, isCharging: Bool = false, isLow: Bool = false, parts: [Part] = []) {
+            self.id = id
+            self.name = name
+            self.kind = kind
+            self.level = level
+            self.isCharging = isCharging
+            self.isLow = isLow
+            self.parts = parts
+        }
+    }
+
     /// Bytes per second.
     public struct Traffic: Equatable, Sendable {
         public var received = 0.0, sent = 0.0
@@ -55,6 +90,7 @@ public struct SystemSample: Equatable, Sendable {
     public var temperatures: [Sensor: Double] = [:]
     public var consumers: [Consumer] = []
     public var processCount = 0
+    public var batteries: [Battery] = []
 
     public init() {}
 
@@ -66,7 +102,7 @@ public struct SystemTopics: OptionSet, Sendable {
     public let rawValue: Int
     public init(rawValue: Int) { self.rawValue = rawValue }
     public static let cpu = Self(rawValue: 1), gpu = Self(rawValue: 2), memory = Self(rawValue: 4), network = Self(rawValue: 8)
-    public static let disk = Self(rawValue: 16), temperature = Self(rawValue: 32), processes = Self(rawValue: 64)
+    public static let disk = Self(rawValue: 16), temperature = Self(rawValue: 32), processes = Self(rawValue: 64), batteries = Self(rawValue: 128)
 }
 
 public actor SystemSampler {
@@ -102,6 +138,7 @@ public actor SystemSampler {
             sample.consumers = processes.list
             sample.processCount = processes.count
         }
+        if topics.contains(.batteries) { sample.batteries = readBatteries() }
         return sample
     }
 
@@ -203,6 +240,53 @@ public actor SystemSampler {
             return (root, .init(name: name, total: Double(total), free: free))
         }
         .sorted { $0.root && !$1.root }.map(\.volume)
+    }
+
+    private typealias CopySources = @convention(c) (Int32) -> Unmanaged<CFTypeRef>?
+    /// The public function knows the battery of the Mac and a UPS only. Bluetooth devices come from
+    /// its private sibling, which `pmset -g accps` uses; without it, only they are missing.
+    private let copySources = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
+        .flatMap { dlsym($0, "IOPSCopyPowerSourcesByType") }.map { unsafeBitCast($0, to: CopySources.self) }
+    private static let accessories: Int32 = 4
+
+    private func readBatteries() -> [SystemSample.Battery] {
+        let sources = [IOPSCopyPowerSourcesInfo(), copySources?(Self.accessories)].compactMap { $0?.takeRetainedValue() }
+        return Self.batteries(sources.flatMap { info in
+            (IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as [CFTypeRef]? ?? []).compactMap { IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any] }
+        })
+    }
+
+    /// The Mac first, then the lowest levels, so that a short list shows what matters.
+    static func batteries(_ sources: [[String: Any]]) -> [SystemSample.Battery] {
+        func share(_ source: [String: Any]) -> Double? {
+            guard source[kIOPSIsPresentKey] as? Bool != false, let now = (source[kIOPSCurrentCapacityKey] as? NSNumber)?.doubleValue, let full = (source[kIOPSMaxCapacityKey] as? NSNumber)?.doubleValue, full > 0 else { return nil }
+            return min(max(now / full, 0), 1)
+        }
+        var found: [SystemSample.Battery] = []
+        for (index, source) in sources.enumerated() {
+            guard let level = share(source) else { continue }
+            let category = source["Accessory Category"] as? String ?? ""
+            let kind: SystemSample.Battery.Kind = switch (source[kIOPSTypeKey] as? String, category) {
+            case (kIOPSInternalBatteryType, _): .mac
+            case (kIOPSUPSType, _): .ups
+            case (_, "Keyboard"): .keyboard
+            case (_, "Mouse"): .mouse
+            case (_, "Trackpad"): .trackpad
+            case (_, "Headset"), (_, "Headphone"), (_, "Headphones"): .headphones
+            case (_, "Game Controller"), (_, "Gamepad"): .gamepad
+            default: .other
+            }
+            let parts = (source["Combined Parts"] as? [[String: Any]] ?? []).compactMap { part in
+                share(part).map { SystemSample.Battery.Part(name: part["Part Identifier"] as? String ?? "", level: $0) }
+            }
+            let id = source[kIOPSPowerSourceIDKey] as? Int ?? -index, name = source[kIOPSNameKey] as? String ?? category
+            let isCharging = source[kIOPSIsChargingKey] as? Bool ?? false, limit = (source["Low Warn Level"] as? NSNumber)?.doubleValue ?? 20
+            found.append(.init(id: id, name: name, kind: kind, level: level, isCharging: isCharging, isLow: level * 100 <= limit, parts: parts))
+        }
+        return found.sorted { a, b in
+            if (a.kind == .mac) != (b.kind == .mac) { return a.kind == .mac }
+            return (a.level, a.name) < (b.level, b.name)
+        }
     }
 
     /// `ps` may see the processes of all users; `libproc` would only show those of the own user.

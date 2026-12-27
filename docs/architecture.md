@@ -168,6 +168,7 @@ de.example.cpu/
 - Topics with typed payloads: `cpu.usage`, `cpu.temp`, `mem.used`, `net.<if>.rx`, `disk.<mount>.used`, `gpu.*`, `proc.top`, `time` …
 - Only subscribed topics are sampled; rate per topic (default 1 s).
 - Built-in providers (Swift): CPU and memory from the Mach host statistics, memory pressure from `kern.memorystatus_level` and `kern.memorystatus_vm_pressure_level` (the values of the `memory_pressure` tool), network from the interface counters, disks from `URLResourceValues`, processes from `ps` (`libproc` hides processes of other users), GPU load from the IOKit registry (undocumented keys), temperatures as described in 2.1.
+- Batteries: the Mac and a UPS come from the public `IOPSCopyPowerSourcesInfo`, connected Bluetooth devices from its private sibling `IOPSCopyPowerSourcesByType` (used by `pmset -g accps`), looked up at run time. No Bluetooth permission is needed; devices that do not report a level to macOS are missing.
 - Personal data: EventKit (Calendar, Reminders) and PhotoKit (Photos), each after the system's permission prompt.
 - Weather: [Open-Meteo](https://open-meteo.com/), no key, free for non-commercial use (data CC BY 4.0, named in the settings). Only the place rounded to two decimals is sent.
 - Third-party systems (Home Assistant, Proxmox, GitHub, …) are Swift providers that use a connection, see 3.7. External provider programs are left out of version 1.
@@ -175,7 +176,7 @@ de.example.cpu/
 ### 3.5 Action Engine (Stream Deck style)
 
 - A key widget binds to an action instance `{ actionId, settings }`; the key shows icon, title and state (toggle/multi-state), all of which the action can update.
-- Built-in actions: open URL/app/file (`NSWorkspace`), hotkey (`CGEvent`, needs the **Accessibility** permission), shell command (explicit confirmation on first run), HTTP request (credentials from a connection), media control, switch page, Home Assistant service call. A key can have a second action on long press. Candidates for later: MQTT publish, multi-action.
+- Built-in actions: open URL/app/file (`NSWorkspace`), hotkey (`CGEvent`, needs the **Accessibility** permission), shell command (explicit confirmation on first run), HTTP request (without credentials), media control, switch page, Home Assistant service call. A key can have a second action on long press. Candidates for later: MQTT publish, multi-action.
 - **Shortcut action:** runs `shortcuts run "<name>"`; the editor lists the names from `shortcuts list`.
 - **Key picture** (`src`): `app` = original icon of the entered app (`NSWorkspace.icon(forFile:)`), `sym` = built-in symbol, `img` = uploaded image, rasterized to max. 256 px and stored in the profile. Unknown app icons fall back to the symbol.
 - **Custom actions** in version 1 go through Apple Shortcuts or shell commands. A plugin protocol, possibly compatible with Elgato Stream Deck plugins (WebSocket, as OpenDeck does), is evaluated later.
@@ -250,7 +251,7 @@ docs/
 2. **Touch** (done) – adopt the EdgeCompanion code, tap, swipe and long press in the dashboard, test of the multi-input mode. Early, because the project depends on it.
 3. **Settings + pages** (done) – live preview with drag and resize, pages and navigation bar, inspector, undo/redo, storage per display.
 4. **Core widgets** (done) – CPU, GPU, memory, disk, network, temperature, processes, clock, weather in three looks; themes with export and import.
-5. **Actions and connections** (built; only Home Assistant was tested, against a local mock server) – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
+5. **Actions and connections** (built; Home Assistant and GitHub run with real accounts, Proxmox, the Claude API and Spotify are untested) – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
 6. **Release 1.0** (in progress) – calibration, permission onboarding, language, start at login and update check are built; signing for others, GitHub Actions, XCUITest and the Homebrew cask are open.
 7. **User widgets (1.1)** – builder, web widget host, SDK with template, packaging as `.glasdeckwidget`.
 

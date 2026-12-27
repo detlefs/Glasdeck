@@ -24,6 +24,10 @@ final class SystemFeed {
     private(set) var data: SystemData
 
     @ObservationIgnored private let sampler: SystemSampler
+    #if DEBUG
+    /// Batteries for the pictures of the self-test.
+    @ObservationIgnored var simulatedBatteries: [SystemSample.Battery]?
+    #endif
 
     init() {
         sampler = SystemSampler()
@@ -62,6 +66,9 @@ final class SystemFeed {
             for i in new.cores.indices { push(new.cores[i], to: &next.cores[i]) }
         }
         next.sample = new
+        #if DEBUG
+        if let simulatedBatteries { next.sample.batteries = simulatedBatteries }
+        #endif
         next.tick += 1
         data = next
     }
