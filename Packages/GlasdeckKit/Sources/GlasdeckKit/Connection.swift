@@ -44,6 +44,8 @@ public struct Reading: Equatable, Sendable, Identifiable {
     public var link: URL?
     /// The server reported an error for this one only.
     public var isMissing = false
+    /// Only in the contribution calendar.
+    public var days: [Contribution] = []
 
     public init(id: String, label: String, value: String, share: Double? = nil, isOn: Bool? = nil, link: URL? = nil) {
         self.id = id
@@ -166,7 +168,7 @@ public struct ConnectionClient: Sendable {
         http = HTTP(configuration, certificate: connection.certificate)
     }
 
-    /// - Parameter entities: what to read from Home Assistant, or names of `GitHubEntry`.
+    /// - Parameter entities: what to read from Home Assistant, or names of `GitHubEntry` and `Contribution.reading`.
     public func read(entities: [String] = [], now: Date = .now) async throws -> [Reading] {
         switch connection.kind {
         case .homeAssistant:
@@ -194,10 +196,13 @@ public struct ConnectionClient: Sendable {
             return results.map(\.1)
         case .proxmox: return try Self.proxmox(try await get("/api2/json/cluster/resources"))
         case .github:
-            return try await withThrowingTaskGroup(of: (Int, Reading).self) { group in
-                for (i, entry) in GitHubEntry.chosen(entities).enumerated() { group.addTask { (i, try await search(entry)) } }
+            let entries = entities == [Contribution.reading] ? [] : GitHubEntry.chosen(entities)
+            var readings = try await withThrowingTaskGroup(of: (Int, Reading).self) { group in
+                for (i, entry) in entries.enumerated() { group.addTask { (i, try await search(entry)) } }
                 return try await group.reduce(into: []) { $0.append($1) }.sorted { $0.0 < $1.0 }.map(\.1)
             }
+            if entities.contains(Contribution.reading) { readings.append(try await contributions(alone: entries.isEmpty)) }
+            return readings
         case .claude: return try await claude(now)
         }
     }
@@ -279,6 +284,21 @@ public struct ConnectionClient: Sendable {
         let count = try JSONDecoder().decode(Answer.self, from: try await get("/search/issues", query: [("q", entry.query), ("per_page", "1")])).total_count
         let link = URL(string: "https://github.com/\(entry.page)")?.appending(queryItems: [URLQueryItem(name: "q", value: entry.query)])
         return Reading(id: entry.rawValue, label: entry.rawValue, value: "\(count)", link: link)
+    }
+
+    /// - Parameter alone: without other readings, an error is one of the whole connection.
+    private func contributions(alone: Bool) async throws -> Reading {
+        do {
+            return try Contribution.parse(try await send("POST", "/graphql", body: JSONEncoder().encode(["query": Contribution.query])))
+        } catch let error as ConnectionError where !alone {
+            switch error {
+            case .status, .unexpectedAnswer:
+                var reading = Reading(id: Contribution.reading, label: Contribution.reading, value: "–")
+                reading.isMissing = true
+                return reading
+            default: throw error
+            }
+        }
     }
 
     // MARK: - Claude

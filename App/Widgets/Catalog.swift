@@ -27,6 +27,7 @@ extension Widget.Kind {
         case .homeAssistant: "Home Assistant"
         case .proxmox: "Proxmox"
         case .github: "GitHub"
+        case .githubCalendar: String(localized: "GitHub Contributions")
         case .claude: "Claude API"
         case .claudeSessions: "Claude Sessions"
         case .claudeLimits: "Claude Limits"
@@ -53,6 +54,7 @@ extension Widget.Kind {
         case .homeAssistant: "Values and switches"
         case .proxmox: "Nodes and guests"
         case .github: "Pull requests and issues"
+        case .githubCalendar: "Calendar of the last 12 months"
         case .claude: "Usage and cost"
         case .claudeSessions: "Running Claude Code sessions"
         case .claudeLimits: "Usage of the subscription"
@@ -79,6 +81,7 @@ extension Widget.Kind {
         case .homeAssistant: "house"
         case .proxmox: "server.rack"
         case .github: "arrow.triangle.pull"
+        case .githubCalendar: "square.grid.4x3.fill"
         case .claude: "sparkle"
         case .claudeSessions: "terminal"
         case .claudeLimits: "gauge.with.needle"
@@ -90,7 +93,7 @@ extension Widget.Kind {
         case .cpu, .gpu, .memory, .disk, .network, .temperature, .processes, .batteries: .system
         case .clock, .weather, .calendar, .reminders, .media, .note: .daily
         case .key: .actions
-        case .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits: .connections
+        case .homeAssistant, .proxmox, .github, .githubCalendar, .claude, .claudeSessions, .claudeLimits: .connections
         }
     }
 
@@ -102,7 +105,7 @@ extension Widget.Kind {
         case .temperature: (3, 3)
         case .clock, .note: (4, 2)
         case .batteries, .weather, .reminders, .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits: (4, 3)
-        case .calendar: (5, 3)
+        case .calendar, .githubCalendar: (5, 3)
         case .media: (5, 2)
         case .key: (2, 2)
         }
@@ -112,7 +115,7 @@ extension Widget.Kind {
     var minimum: (w: Int, h: Int) {
         switch self {
         case .cpu, .gpu, .memory, .disk, .network, .temperature, .clock, .weather, .note, .claudeLimits: (2, 1)
-        case .processes, .calendar, .reminders, .media, .homeAssistant, .proxmox, .github, .claude, .claudeSessions: (3, 2)
+        case .processes, .calendar, .reminders, .media, .homeAssistant, .proxmox, .github, .githubCalendar, .claude, .claudeSessions: (3, 2)
         case .batteries: (2, 2)
         case .key: (1, 1)
         }

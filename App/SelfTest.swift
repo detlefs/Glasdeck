@@ -119,9 +119,12 @@ enum SelfTest {
                         var widget = Widget(.github, Placement(x: i * 12, y: 0, w: 11, h: h), options: linked)
                         widget.showsTitle = i < 4
                         return widget
-                    }
+                    } + [(0, 11), (11, 16), (27, 37)].map { x, w in Widget(.githubCalendar, Placement(x: x, y: 10, w: w, h: 7), options: linked) }
                 }
-                model.connections.simulate((1...6).map { Reading(id: "row \($0)", label: "Row \($0)", value: "\($0)") }, for: hub)
+                let start = Contribution.calendar.startOfDay(for: .now).addingTimeInterval(-370 * 86400)
+                var year = Reading(id: Contribution.reading, label: "", value: "1234", link: URL(string: "file:///nothing"))
+                year.days = (0...370).map { Contribution(day: start.addingTimeInterval(Double($0) * 86400), count: $0 % 5, level: $0 * 7 % 11 % 5) }
+                model.connections.simulate(GitHubEntry.allCases.map { Reading(id: $0.rawValue, label: "", value: "3") } + [year], for: hub)
                 await wait(1)
                 print("shot 6")
                 await wait(1)

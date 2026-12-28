@@ -69,6 +69,16 @@
         }
       }
     },
+    "%@ in 12 months" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in 12 Monaten"
+          }
+        }
+      }
+    },
     "%@%@" : {
       "localizations" : {
         "en" : {
@@ -527,6 +537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kalender"
+          }
+        }
+      }
+    },
+    "Calendar of the last 12 months" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender der letzten 12 Monate"
           }
         }
       }
@@ -1274,6 +1294,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allgemein"
+          }
+        }
+      }
+    },
+    "GitHub Contributions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-Beiträge"
+          }
+        }
+      }
+    },
+    "GitHub sends no calendar for this token." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub liefert für dieses Token keinen Kalender."
           }
         }
       }
@@ -4183,6 +4223,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weiß"
+          }
+        }
+      }
+    },
+    "Wider widgets show more weeks. GitHub leaves out private repositories unless private contributions are turned on in your GitHub profile." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breitere Widgets zeigen mehr Wochen. Private Repos zählt GitHub nur mit, wenn private Beiträge in deinem GitHub-Profil eingeschaltet sind."
           }
         }
       }

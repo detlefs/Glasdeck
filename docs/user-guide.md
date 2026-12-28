@@ -65,6 +65,7 @@ Every widget has a title that you can change or hide, an accent color and a surf
 | Note | your text | |
 | Key | an action | see [Keys](#keys) |
 | Home Assistant, Proxmox, GitHub, Claude API | values of a connection | see [Connections](#connections) |
+| GitHub Contributions | contribution calendar of the last 12 months | wider widgets show more weeks; tap to open your profile. Private repositories only count if private contributions are turned on in your GitHub profile |
 | Claude Sessions, Claude Limits | Claude Code on this Mac | no token needed |
 
 ## Keys

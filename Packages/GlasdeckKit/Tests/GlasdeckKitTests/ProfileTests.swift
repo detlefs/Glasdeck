@@ -156,9 +156,9 @@ struct ProfileStorageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let storage = ProfileStorage(folder: folder)
         try FileManager.default.createDirectory(at: storage.file("a").deletingLastPathComponent(), withIntermediateDirectories: true)
-        let newer = Data(#"{"format": "glasdeck.profile", "version": 7}"#.utf8)
+        let newer = Data(#"{"format": "glasdeck.profile", "version": 99}"#.utf8)
         try newer.write(to: storage.file("a"))
-        #expect(try storage.load("a") == .newer(7))
+        #expect(try storage.load("a") == .newer(99))
         #expect(try Data(contentsOf: storage.file("a")) == newer)
         try Data("broken".utf8).write(to: storage.file("b"))
         guard case let .damaged(aside) = try storage.load("b") else { Issue.record("not damaged"); return }

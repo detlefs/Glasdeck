@@ -134,6 +134,28 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         #expect(MockServer.requests.count == 3)
     }
 
+    @Test func contributions() async throws {
+        let answer = """
+        {"data":{"viewer":{"login":"me","contributionsCollection":{"contributionCalendar":{"totalContributions":5,"weeks":[
+        {"contributionDays":[{"date":"2026-12-26","contributionCount":0,"contributionLevel":"NONE"}]},
+        {"contributionDays":[{"date":"2026-12-27","contributionCount":1,"contributionLevel":"FIRST_QUARTILE"},{"date":"2026-12-28","contributionCount":4,"contributionLevel":"FOURTH_QUARTILE"}]}]}}}}}
+        """
+        MockServer.reset(["/graphql": (200, answer), "/search/issues": (200, #"{"total_count":2}"#)])
+        let alone = try await client(.github).read(entities: [Contribution.reading])
+        #expect(MockServer.requests.map(\.httpMethod) == ["POST"])
+        #expect(alone[0].value == "5" && alone[0].link?.absoluteString == "https://github.com/me" && alone[0].days.map(\.level) == [0, 1, 4])
+        #expect(try await client(.github).read(entities: ["pulls", Contribution.reading]).map(\.id) == ["pulls", Contribution.reading])
+        // 26 December 2026 is a Saturday.
+        #expect(Contribution.weeks(alone[0].days, firstWeekday: 1).map { $0.map { $0?.count } } == [[nil, nil, nil, nil, nil, nil, 0], [1, 4, nil, nil, nil, nil, nil]])
+        #expect(Contribution.weeks(alone[0].days, firstWeekday: 2).map { $0.map { $0?.count } } == [[nil, nil, nil, nil, nil, 0, 1], [4, nil, nil, nil, nil, nil, nil]])
+        // GraphQL reports errors with status 200; they must not hide the other entries.
+        MockServer.reset(["/graphql": (200, #"{"data":null,"errors":[{"type":"FORBIDDEN"}]}"#), "/search/issues": (200, #"{"total_count":2}"#)])
+        #expect(try await client(.github).read(entities: ["pulls", Contribution.reading]).map(\.isMissing) == [false, true])
+        await #expect(throws: ConnectionError.unexpectedAnswer) { try await client(.github).read(entities: [Contribution.reading]) }
+        MockServer.reset(["/graphql": (200, #"{"errors":[{"type":"RATE_LIMITED"}]}"#)])
+        await #expect(throws: ConnectionError.busy) { try await client(.github).read(entities: [Contribution.reading]) }
+    }
+
     @Test func claude() async throws {
         MockServer.reset(["/v1/organizations/analytics/cost": (200, """
         {"data":[{"starting_at":"2026-09-02T00:00:00Z","cost":{"amount":"150.000000"}},{"starting_at":"2026-09-01T00:00:00Z","cost":{"amount":"1000.000000"}}],"has_more":false}

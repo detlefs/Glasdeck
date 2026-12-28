@@ -182,7 +182,7 @@ extension Widget.Kind {
         switch self {
         case .homeAssistant: .homeAssistant
         case .proxmox: .proxmox
-        case .github: .github
+        case .github, .githubCalendar: .github
         case .claude: .claude
         default: nil
         }

@@ -166,6 +166,7 @@ struct ConnectionWidget: View {
                 switch store.states[connection.id] ?? .loading {
                 case .loading: Unavailable(title: title, symbol: symbol, message: "Loading …")
                 case let .failed(error): Unavailable(title: title, symbol: symbol, message: "\(error.map { describe($0) } ?? String(localized: "No connection. Trying again."))")
+                case let .ready(readings) where widget.kind == .githubCalendar: calendar(readings.first { $0.id == Contribution.reading }, symbol: symbol)
                 case let .ready(readings): content(shown(readings), connection: connection, symbol: symbol)
                 }
             }
@@ -181,6 +182,16 @@ struct ConnectionWidget: View {
         // An entry that was just chosen has no value yet.
         case .github: GitHubEntry.chosen(widget.options.entities).map { entry in readings.first { $0.id == entry.rawValue } ?? Reading(id: entry.rawValue, label: entry.rawValue, value: "…") }
         default: readings
+        }
+    }
+
+    @ViewBuilder private func calendar(_ reading: Reading?, symbol: String) -> some View {
+        if let reading, let link = reading.link {
+            Button { open(link) } label: { ContributionsWidget(title: title, symbol: symbol, reading: reading) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the page in the browser")
+        } else {
+            Unavailable(title: title, symbol: symbol, message: reading == nil ? "Loading …" : "GitHub sends no calendar for this token.")
         }
     }
 

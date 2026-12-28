@@ -39,7 +39,7 @@ struct WidgetView: View {
         case .key: KeyWidget(widget: widget, model: model)
         case .claudeSessions: ClaudeSessionsWidget(title: title, feed: model.claude)
         case .claudeLimits: ClaudeLimitsWidget(widget: widget, title: title, feed: model.claude)
-        case .homeAssistant, .proxmox, .github, .claude: ConnectionWidget(widget: widget, title: title, store: model.connections, actions: model.actions)
+        case .homeAssistant, .proxmox, .github, .githubCalendar, .claude: ConnectionWidget(widget: widget, title: title, store: model.connections, actions: model.actions)
         }
     }
 }
