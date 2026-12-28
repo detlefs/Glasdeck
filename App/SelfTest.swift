@@ -360,6 +360,10 @@ enum SelfTest {
         await tap(keyCenter)
         await settle()
         check("the key switches the lamp", lamp() == true)
+        // The mock server answers the next requests for a state with 503.
+        _ = try? await URLSession.shared.data(from: URL(string: server + "/outage")!)
+        try? await Task.sleep(for: .seconds(7))
+        check("a short outage keeps the values", lamp() == true)
         set { $0.kind = .http; $0.method = "POST"; $0.target = server + "/hook"; $0.body = "hello" }
         await tap(keyCenter)
         await settle()
@@ -369,7 +373,7 @@ enum SelfTest {
         let hub = Connection(kind: .github, name: "Self-test")
         if let github = model.addWidget(.github) {
             model.widget(github, \.options.connection, default: nil).wrappedValue = hub.id
-            model.connections.simulate([Reading(id: "pulls", label: "pulls", value: "3", link: URL(string: "file:///nothing"))], for: hub)
+            model.connections.simulate([Reading(id: "reviews", label: "reviews", value: "3", link: URL(string: "file:///nothing"))], for: hub)
             await settle()
             // The first row, below the title line.
             if let place = model.profile.pages[model.page].widgets.last?.place {

@@ -57,6 +57,54 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         await #expect(throws: ConnectionError.unexpectedAnswer) { try await ha.call("light/../../x", entity: "light.desk") }
     }
 
+    @Test func homeAssistantPartialFailure() async throws {
+        MockServer.reset(["/api/states/light.desk": (200, #"{"entity_id":"light.desk","state":"on"}"#), "/api/states/sensor.bad": (500, "")])
+        let ha = client(.homeAssistant, "http://ha.local:8123")
+        #expect(try await ha.read(entities: ["light.desk", "sensor.bad"]).map(\.value) == ["on", "–"])
+        await #expect(throws: ConnectionError.status(500)) { try await ha.read(entities: ["sensor.bad"]) }
+        MockServer.reset(["/api/states/light.desk": (401, "")])
+        await #expect(throws: ConnectionError.refused) { try await ha.read(entities: ["light.desk", "sensor.gone"]) }
+    }
+
+    @Test func gaps() async throws {
+        MockServer.reset(["/api/states/light.desk": (200, "<html>"), "/api/states/sensor.soc": (200, #"{"entity_id":"sensor.soc","state":"42"}"#)])
+        let new = try await client(.homeAssistant, "http://ha.local").read(entities: ["light.desk", "sensor.soc"])
+        #expect(new.map(\.isMissing) == [true, false])
+        let old = [Reading(id: "light.desk", label: "Desk", value: "on", isOn: true)]
+        var gaps = Gaps()
+        #expect((1...3).map { _ in gaps.fill(new, from: old)[0].value } == ["on", "on", "–"])
+        #expect(gaps.fill(new, from: old)[0].label == "Desk")
+        _ = gaps.fill(old, from: old)
+        #expect(gaps.fill(new, from: old)[0].value == "on")
+    }
+
+    @Test func measuredValues() {
+        let german = Locale(identifier: "de_DE")
+        func text(_ state: String, _ unit: String) -> String { ConnectionClient.measured(state, unit: unit, locale: german) }
+        #expect(text("21.5", "°C") == "21,5 °C")
+        #expect(text("-22.0", "°C") == "-22,0 °C")
+        #expect(text("12345.67", "kWh") == "12345,67 kWh")
+        #expect(text("42", "%") == "42 %")
+        #expect(text("unavailable", "°C") == "unavailable")
+    }
+
+    @Test func rateLimit() async {
+        MockServer.reset(["/search/issues": (403, #"{"message":"You have exceeded a secondary rate limit."}"#)])
+        await #expect(throws: ConnectionError.busy) { try await client(.github).read() }
+        MockServer.reset(["/search/issues": (403, #"{"message":"Resource not accessible by personal access token"}"#)])
+        await #expect(throws: ConnectionError.refused) { try await client(.github).read() }
+    }
+
+    @Test func retry() {
+        func retry(_ error: any Error, _ failures: Int) -> Retry { Retry(after: error, failures: failures, interval: 180) }
+        let timeout = URLError(.timedOut)
+        #expect([1, 2, 3].map { retry(timeout, $0).keepsValues } == [true, true, false])
+        #expect([1, 2, 3, 9].map { retry(timeout, $0).pause } == [10, 20, 40, 320])
+        #expect(retry(ConnectionError.status(502), 1).keepsValues && !retry(ConnectionError.status(400), 1).keepsValues)
+        #expect(!retry(ConnectionError.refused, 1).keepsValues && retry(ConnectionError.refused, 1).pause == 360)
+        #expect(retry(ConnectionError.busy, 1).keepsValues && [1, 2, 9].map { retry(ConnectionError.busy, $0).pause } == [60, 120, 1800])
+    }
+
     @Test func proxmox() async throws {
         MockServer.reset(["/api2/json/cluster/resources": (200, """
         {"data":[{"type":"node","node":"pve2","status":"offline"},{"type":"node","node":"pve1","status":"online","cpu":0.123,"mem":50,"maxmem":100},
@@ -74,6 +122,16 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         #expect(readings.map { $0.link?.path() } == ["/pulls", "/pulls", "/issues"])
         #expect(readings[0].link?.query(percentEncoded: false) == "q=is:open is:pr review-requested:@me")
         #expect(MockServer.requests.count == 3 && MockServer.requests.allSatisfy { $0.url?.host() == "api.github.com" })
+    }
+
+    @Test func githubChoice() async throws {
+        #expect(GitHubEntry.chosen([]) == GitHubEntry.standard && GitHubEntry.chosen(["future"]) == GitHubEntry.standard)
+        MockServer.reset(["/search/issues": (200, #"{"total_count":2,"items":[]}"#)])
+        let readings = try await client(.github).read(entities: ["ownIssues", "others", "failing"])
+        #expect(readings.map(\.id) == ["failing", "others", "ownIssues"])
+        #expect(readings.map { $0.link?.path() } == ["/pulls", "/pulls", "/issues"])
+        #expect(readings[1].link?.query(percentEncoded: false) == "q=is:open is:pr user:@me -author:@me")
+        #expect(MockServer.requests.count == 3)
     }
 
     @Test func claude() async throws {

@@ -128,6 +128,7 @@ struct WidgetInspector: View {
             Section("Options") {
                 if let kind = widget.kind.connection { ConnectionPicker(store: model.connections, kind: kind, id: bind(\.options.connection, nil)) }
                 if widget.kind == .homeAssistant { EntityPicker(store: model.connections, connection: widget.options.connection, chosen: bind(\.options.entities, []), names: bind(\.options.names, [:])) }
+                if widget.kind == .github { GitHubPicker(chosen: bind(\.options.entities, []), rows: rowCount(model.grid.metrics(widget.place, title: widget.showsTitle))) }
             }
         }
     }
@@ -153,6 +154,25 @@ private struct ListPicker: View {
             })) { Text(verbatim: name) }
                 .disabled(chosen == [name])
         }
+    }
+}
+
+/// Entries of the GitHub widget. The choice is stored as an empty list while it is the standard one.
+private struct GitHubPicker: View {
+    @Binding var chosen: [String]
+    /// Lines that fit into the widget.
+    let rows: Int
+
+    var body: some View {
+        let entries = GitHubEntry.chosen(chosen)
+        ForEach(GitHubEntry.allCases) { entry in
+            Toggle(isOn: Binding(get: { entries.contains(entry) }, set: { on in
+                let new = GitHubEntry.allCases.filter { $0 == entry ? on : entries.contains($0) }
+                chosen = new == GitHubEntry.standard ? [] : new.map(\.rawValue)
+            })) { Text(verbatim: entry.name) }
+                .disabled(entries == [entry])
+        }
+        if entries.count > rows { Text("Only the first \(rows) entries fit. Make the widget higher to see all.").foregroundStyle(.orange) }
     }
 }
 

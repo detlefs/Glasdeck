@@ -311,7 +311,7 @@ final class AppModel: NSObject, NSWindowDelegate {
         calendar.needed = Set(widgets.compactMap { $0.kind == .calendar ? .event : $0.kind == .reminders ? .reminder : nil })
         connections.needed = widgets.reduce(into: [:]) { needed, widget in
             guard widget.kind.connection != nil, let id = widget.options.connection else { return }
-            needed[id, default: []].formUnion(widget.kind == .homeAssistant ? widget.options.entities : [])
+            needed[id, default: []].formUnion(widget.kind == .homeAssistant ? widget.options.entities : widget.kind == .github ? GitHubEntry.chosen(widget.options.entities).map(\.rawValue) : [])
         }
         claude.needed = widgets.reduce(into: []) { $0.formUnion($1.kind == .claudeSessions ? .sessions : $1.kind == .claudeLimits ? .limits : []) }
         weather.cities = Set(widgets.compactMap { $0.kind == .weather ? $0.options.city : nil })

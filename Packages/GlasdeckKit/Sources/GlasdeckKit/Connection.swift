@@ -42,6 +42,8 @@ public struct Reading: Equatable, Sendable, Identifiable {
     public var isOn: Bool?
     /// Web page with the details.
     public var link: URL?
+    /// The server reported an error for this one only.
+    public var isMissing = false
 
     public init(id: String, label: String, value: String, share: Double? = nil, isOn: Bool? = nil, link: URL? = nil) {
         self.id = id
@@ -53,49 +55,149 @@ public struct Reading: Equatable, Sendable, Identifiable {
     }
 }
 
+/// A line of the GitHub widget, in the order of the widget.
+public enum GitHubEntry: String, Sendable, CaseIterable, Identifiable {
+    case reviews, pulls, failing, changes, approved, others, issues, ownIssues
+    public var id: Self { self }
+
+    /// Shown when nothing is chosen.
+    public static let standard: [Self] = [.reviews, .pulls, .issues]
+
+    /// The entries for the names stored in a profile; unknown names are left out.
+    public static func chosen(_ names: [String]) -> [Self] {
+        let found = allCases.filter { names.contains($0.rawValue) }
+        return found.isEmpty ? standard : found
+    }
+
+    var query: String {
+        switch self {
+        case .reviews: "is:open is:pr review-requested:@me"
+        case .pulls: "is:open is:pr author:@me"
+        case .failing: "is:open is:pr author:@me status:failure"
+        case .changes: "is:open is:pr author:@me review:changes_requested"
+        case .approved: "is:open is:pr author:@me review:approved"
+        case .others: "is:open is:pr user:@me -author:@me"
+        case .issues: "is:open is:issue assignee:@me"
+        case .ownIssues: "is:open is:issue user:@me"
+        }
+    }
+
+    /// Page on the website that runs the same search.
+    var page: String { self == .issues || self == .ownIssues ? "issues" : "pulls" }
+}
+
 public enum ConnectionError: Error, Equatable {
     case badAddress
     case noSecret
     /// HTTP 401 or 403.
     case refused
+    /// Too many requests.
+    case busy
     case status(Int)
     /// The certificate is not trusted; this is its SHA-256.
     case certificate(String)
     case unexpectedAnswer
 }
 
+/// Fills in the last values of single readings during a short outage.
+public struct Gaps: Sendable {
+    /// Failures in a row by reading.
+    private var failures: [String: Int] = [:]
+
+    public init() {}
+
+    public mutating func fill(_ new: [Reading], from old: [Reading]) -> [Reading] {
+        new.map { reading in
+            guard reading.isMissing else { failures[reading.id] = nil; return reading }
+            failures[reading.id, default: 0] += 1
+            guard let last = old.first(where: { $0.id == reading.id }) else { return reading }
+            if failures[reading.id, default: 0] < Retry.visibleAfter { return last }
+            var reading = reading
+            reading.label = last.label
+            return reading
+        }
+    }
+}
+
+/// What to do after a failed request.
+public struct Retry: Equatable, Sendable {
+    /// Failures in a row until the user sees them.
+    static let visibleAfter = 3
+
+    /// Seconds until the next attempt.
+    public let pause: Double
+    /// The last values stay visible during a short outage.
+    public let keepsValues: Bool
+
+    /// - Parameters:
+    ///   - failures: failed attempts in a row, including this one.
+    ///   - interval: usual seconds between two requests.
+    public init(after error: any Error, failures: Int, interval: Double) {
+        let isBusy = error as? ConnectionError == .busy
+        let isOutage = if case let .status(code)? = error as? ConnectionError { code >= 500 } else { error is URLError }
+        keepsValues = (isBusy || isOutage) && failures < Self.visibleAfter
+        // A limit usually ends after a minute. Other errors slow down at once, so that a wrong token does not lead to a lockout.
+        let seconds = isBusy || isOutage ? (isBusy ? 60 : min(interval, 10)) * pow(2, Double(min(failures - 1, 5))) : interval * pow(2, Double(min(failures, 5)))
+        pause = min(seconds, 1800)
+    }
+}
+
+/// Keeps its network connection open between requests. After an error, use a new client.
 public struct ConnectionClient: Sendable {
     let connection: Connection
     let secret: String
-    let configuration: URLSessionConfiguration
+    private let http: HTTP
+
+    private final class HTTP: Sendable {
+        let guardian: SessionGuard
+        let session: URLSession
+
+        init(_ configuration: URLSessionConfiguration, certificate: String?) {
+            guardian = SessionGuard(certificate: certificate)
+            session = URLSession(configuration: configuration, delegate: guardian, delegateQueue: nil)
+        }
+
+        deinit { session.finishTasksAndInvalidate() }
+    }
 
     public init(_ connection: Connection, secret: String, configuration: URLSessionConfiguration = .ephemeral) {
         self.connection = connection
         self.secret = secret
-        self.configuration = configuration
+        http = HTTP(configuration, certificate: connection.certificate)
     }
 
-    /// - Parameter entities: what to read; only used by Home Assistant.
+    /// - Parameter entities: what to read from Home Assistant, or names of `GitHubEntry`.
     public func read(entities: [String] = [], now: Date = .now) async throws -> [Reading] {
         switch connection.kind {
         case .homeAssistant:
             if entities.isEmpty { _ = try await get("/api/"); return [] }
-            return try await withThrowingTaskGroup(of: (Int, Reading).self) { group in
+            // An error the server reports for one entity does not hide the others.
+            let results = try await withThrowingTaskGroup(of: (Int, Reading, ConnectionError?).self) { group in
                 for (i, entity) in entities.enumerated() where Self.isEntity(entity) {
                     group.addTask {
-                        do { return (i, try Self.entity(try await get("/api/states/\(entity)"))) } catch ConnectionError.status(404) {
-                            return (i, Reading(id: entity, label: entity, value: "?"))
+                        do { return (i, try Self.entity(try await get("/api/states/\(entity)")), nil) } catch ConnectionError.status(404) {
+                            return (i, Reading(id: entity, label: entity, value: "?"), nil)
+                        } catch let error as ConnectionError {
+                            switch error {
+                            case .status, .unexpectedAnswer:
+                                var reading = Reading(id: entity, label: entity, value: "–")
+                                reading.isMissing = true
+                                return (i, reading, error)
+                            default: throw error
+                            }
                         }
                     }
                 }
-                return try await group.reduce(into: []) { $0.append($1) }.sorted { $0.0 < $1.0 }.map(\.1)
+                return try await group.reduce(into: []) { $0.append($1) }.sorted { $0.0 < $1.0 }
             }
+            if let error = results.first?.2, results.allSatisfy({ $0.2 != nil }) { throw error }
+            return results.map(\.1)
         case .proxmox: return try Self.proxmox(try await get("/api2/json/cluster/resources"))
         case .github:
-            async let reviews = search("reviews", "is:open is:pr review-requested:@me", page: "pulls")
-            async let own = search("pulls", "is:open is:pr author:@me", page: "pulls")
-            async let issues = search("issues", "is:open is:issue assignee:@me", page: "issues")
-            return try await [reviews, own, issues]
+            return try await withThrowingTaskGroup(of: (Int, Reading).self) { group in
+                for (i, entry) in GitHubEntry.chosen(entities).enumerated() { group.addTask { (i, try await search(entry)) } }
+                return try await group.reduce(into: []) { $0.append($1) }.sorted { $0.0 < $1.0 }.map(\.1)
+            }
         case .claude: return try await claude(now)
         }
     }
@@ -119,7 +221,7 @@ public struct ConnectionClient: Sendable {
     }
 
     static func entity(_ data: Data) throws -> Reading {
-        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], let reading = entity(object) else { throw ConnectionError.unexpectedAnswer }
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let reading = entity(object) else { throw ConnectionError.unexpectedAnswer }
         return reading
     }
 
@@ -130,7 +232,15 @@ public struct ConnectionClient: Sendable {
         let attributes = object["attributes"] as? [String: Any] ?? [:], unit = attributes["unit_of_measurement"] as? String
         let canSwitch = switchable.contains(String(id.prefix { $0 != "." })) && ["on", "off"].contains(state)
         let share = unit == "%" ? Double(state).map { min(max($0 / 100, 0), 1) } : nil
-        return Reading(id: id, label: attributes["friendly_name"] as? String ?? id, value: unit.map { "\(state) \($0)" } ?? state, share: share, isOn: canSwitch ? state == "on" : nil)
+        return Reading(id: id, label: attributes["friendly_name"] as? String ?? id, value: unit.map { measured(state, unit: $0) } ?? state, share: share, isOn: canSwitch ? state == "on" : nil)
+    }
+
+    /// Number in the notation of the user, with the decimals Home Assistant sends. Words such as "unavailable" have no unit.
+    static func measured(_ state: String, unit: String, locale: Locale = .current) -> String {
+        guard let number = Double(state), number.isFinite else { return state }
+        let decimals = state.wholeMatch(of: /-?\d+\.(\d+)/)?.1.count ?? 0
+        guard decimals > 0 else { return "\(state) \(unit)" }
+        return number.formatted(.number.precision(.fractionLength(decimals)).grouping(.never).locale(locale)) + " " + unit
     }
 
     // MARK: - Proxmox
@@ -164,11 +274,11 @@ public struct ConnectionClient: Sendable {
     // MARK: - GitHub
 
     /// Number of hits; the link opens the same search on the website.
-    private func search(_ id: String, _ query: String, page: String) async throws -> Reading {
+    private func search(_ entry: GitHubEntry) async throws -> Reading {
         struct Answer: Decodable { var total_count: Int }
-        let count = try JSONDecoder().decode(Answer.self, from: try await get("/search/issues", query: [("q", query), ("per_page", "1")])).total_count
-        let link = URL(string: "https://github.com/\(page)")?.appending(queryItems: [URLQueryItem(name: "q", value: query)])
-        return Reading(id: id, label: id, value: "\(count)", link: link)
+        let count = try JSONDecoder().decode(Answer.self, from: try await get("/search/issues", query: [("q", entry.query), ("per_page", "1")])).total_count
+        let link = URL(string: "https://github.com/\(entry.page)")?.appending(queryItems: [URLQueryItem(name: "q", value: entry.query)])
+        return Reading(id: entry.rawValue, label: entry.rawValue, value: "\(count)", link: link)
     }
 
     // MARK: - Claude
@@ -215,7 +325,7 @@ public struct ConnectionClient: Sendable {
         // URLComponents leaves "+" alone, but servers read it as a space.
         parts.percentEncodedQuery = parts.percentEncodedQuery?.replacing("+", with: "%2B")
         guard !secret.isEmpty else { throw ConnectionError.noSecret }
-        var request = URLRequest(url: parts.url!, timeoutInterval: 15)
+        var request = URLRequest(url: parts.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.httpMethod = method
         request.httpBody = body
         request.setValue("Glasdeck", forHTTPHeaderField: "User-Agent")
@@ -232,21 +342,26 @@ public struct ConnectionClient: Sendable {
             request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
             request.setValue("analytics-usage-cost-2026-08-24", forHTTPHeaderField: "anthropic-beta")
         }
-        let guardian = SessionGuard(certificate: connection.certificate)
-        let session = URLSession(configuration: configuration, delegate: guardian, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
         do {
-            let (data, response) = try await session.data(for: request)
-            guard let status = (response as? HTTPURLResponse)?.statusCode else { throw ConnectionError.unexpectedAnswer }
-            switch status {
+            let (data, response) = try await http.session.data(for: request)
+            guard let response = response as? HTTPURLResponse else { throw ConnectionError.unexpectedAnswer }
+            switch response.statusCode {
             case 200..<300: return data
+            case 429: throw ConnectionError.busy
+            case 403 where connection.kind == .github && Self.isRateLimit(response, data): throw ConnectionError.busy
             case 401, 403: throw ConnectionError.refused
-            default: throw ConnectionError.status(status)
+            case let status: throw ConnectionError.status(status)
             }
         } catch let error as URLError {
-            if let found = guardian.rejected { throw ConnectionError.certificate(found) }
+            if let found = http.guardian.rejected { throw ConnectionError.certificate(found) }
             throw error
         }
+    }
+
+    /// GitHub answers 403 for a wrong token as well as for too many requests.
+    private static func isRateLimit(_ response: HTTPURLResponse, _ data: Data) -> Bool {
+        response.value(forHTTPHeaderField: "x-ratelimit-remaining") == "0" || response.value(forHTTPHeaderField: "retry-after") != nil
+            || String(decoding: data, as: UTF8.self).localizedCaseInsensitiveContains("rate limit")
     }
 }
 

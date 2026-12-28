@@ -1499,6 +1499,16 @@
         }
       }
     },
+    "Issues in my repositories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issues in meinen Repos"
+          }
+        }
+      }
+    },
     "It runs with your rights. Glasdeck asks once for each command." : {
       "localizations" : {
         "de" : {
@@ -1815,6 +1825,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stumm"
+          }
+        }
+      }
+    },
+    "My PRs: approved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine PRs: freigegeben"
+          }
+        }
+      }
+    },
+    "My PRs: changes requested" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine PRs: Änderungen verlangt"
+          }
+        }
+      }
+    },
+    "My PRs: checks failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine PRs: Checks fehlgeschlagen"
           }
         }
       }
@@ -2210,6 +2250,16 @@
         }
       }
     },
+    "Only the first %lld entries fit. Make the widget higher to see all." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die ersten %lld Einträge passen. Mach das Widget höher, um alle zu sehen."
+          }
+        }
+      }
+    },
     "Opacity: %@ %%" : {
       "localizations" : {
         "de" : {
@@ -2592,6 +2642,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profil geladen. Widerrufen holt das vorherige zurück."
+          }
+        }
+      }
+    },
+    "PRs from others" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PRs von anderen"
           }
         }
       }
@@ -3787,6 +3847,16 @@
         }
       }
     },
+    "Too many requests. The server asks for a pause." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Anfragen. Der Server verlangt eine Pause."
+          }
+        }
+      }
+    },
     "Top" : {
       "localizations" : {
         "de" : {
@@ -3873,6 +3943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Widerrufen"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
           }
         }
       }

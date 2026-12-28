@@ -102,9 +102,9 @@ extension CellGrid {
         frame(x: place.x, y: place.y, w: place.w, h: place.h).insetBy(dx: unit * 0.05, dy: unit * 0.05)
     }
 
-    func metrics(_ place: Placement) -> Metrics {
+    func metrics(_ place: Placement, title: Bool = true) -> Metrics {
         let units = units(place)
-        return Metrics(w: units.w, h: units.h, height: card(place).height / unit, unit: unit)
+        return Metrics(w: units.w, h: units.h, height: card(place).height / unit, unit: unit, title: title)
     }
 
     /// Smallest size of a widget in cells.

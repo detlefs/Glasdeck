@@ -136,6 +136,21 @@ struct MediaWidget: View {
     }
 }
 
+extension GitHubEntry {
+    var name: String {
+        switch self {
+        case .reviews: String(localized: "Reviews for me")
+        case .pulls: String(localized: "My pull requests")
+        case .failing: String(localized: "My PRs: checks failed")
+        case .changes: String(localized: "My PRs: changes requested")
+        case .approved: String(localized: "My PRs: approved")
+        case .others: String(localized: "PRs from others")
+        case .issues: String(localized: "Issues for me")
+        case .ownIssues: String(localized: "Issues in my repositories")
+        }
+    }
+}
+
 /// Values of Home Assistant, Proxmox, GitHub or Claude.
 struct ConnectionWidget: View {
     let widget: Widget, title: String, store: ConnectionStore, actions: ActionRunner
@@ -159,10 +174,14 @@ struct ConnectionWidget: View {
         }
     }
 
-    /// Home Assistant delivers what all widgets of the connection need; this one shows its own choice.
+    /// Home Assistant and GitHub deliver what all widgets of the connection need; this one shows its own choice.
     private func shown(_ readings: [Reading]) -> [Reading] {
-        guard widget.kind == .homeAssistant else { return readings }
-        return widget.options.entities.compactMap { id in readings.first { $0.id == id } }
+        switch widget.kind {
+        case .homeAssistant: widget.options.entities.compactMap { id in readings.first { $0.id == id } }
+        // An entry that was just chosen has no value yet.
+        case .github: GitHubEntry.chosen(widget.options.entities).map { entry in readings.first { $0.id == entry.rawValue } ?? Reading(id: entry.rawValue, label: entry.rawValue, value: "…") }
+        default: readings
+        }
     }
 
     @ViewBuilder private func content(_ readings: [Reading], connection: Connection, symbol: String) -> some View {
@@ -182,7 +201,7 @@ struct ConnectionWidget: View {
                             .buttonStyle(.plain)
                             .accessibilityHint("Opens the page in the browser")
                     } else {
-                        row(reading, value: reading.value, isOn: false)
+                        row(reading, value: value(reading), isOn: false)
                     }
                 }
             }
@@ -203,11 +222,17 @@ struct ConnectionWidget: View {
         .contentShape(.rect)
     }
 
+    private func value(_ reading: Reading) -> String {
+        switch (widget.kind, reading.value) {
+        case (.homeAssistant, "unavailable"): String(localized: "Not available")
+        case (.homeAssistant, "unknown"): String(localized: "Unknown")
+        default: reading.value
+        }
+    }
+
     private func label(_ reading: Reading) -> String {
         switch (widget.kind, reading.id) {
-        case (.github, "reviews"): String(localized: "Reviews for me")
-        case (.github, "pulls"): String(localized: "My pull requests")
-        case (.github, "issues"): String(localized: "Issues for me")
+        case (.github, _): GitHubEntry(rawValue: reading.id)?.name ?? reading.label
         case (.claude, "today"): String(localized: "Today")
         case (.claude, "month"): String(localized: "This month")
         default: widget.options.names[reading.id].flatMap { $0.isEmpty ? nil : $0 } ?? reading.label

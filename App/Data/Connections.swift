@@ -68,6 +68,8 @@ final class ConnectionStore {
 
     /// Adds or changes a connection. The secret is only touched if there is a new one.
     func save(_ connection: Connection, secret: String?) throws {
+        // Values of another server or account must not stay visible.
+        if secret?.isEmpty == false || self[connection.id]?.address != connection.address { states[connection.id] = nil }
         if let secret, !secret.isEmpty {
             try Keychain.write(secret, for: connection.id, name: connection.name)
             secrets[connection.id] = secret
@@ -124,23 +126,29 @@ final class ConnectionStore {
         if connection.kind == .homeAssistant, entities.isEmpty { states[id] = .ready([]); return }
         if states[id] == nil { states[id] = .loading }
         loops[id] = Task { [weak self] in
-            var failures = 0
+            // GitHub allows 30 searches a minute; several clicks in the settings become one request.
+            if connection.kind == .github { try? await Task.sleep(for: .seconds(2)) }
+            var failures = 0, gaps = Gaps(), client: ConnectionClient?
             while !Task.isCancelled {
+                var pause = connection.kind.interval
                 do {
-                    guard let client = try self?.client(connection) else { return }
-                    let readings = try await client.read(entities: entities.sorted())
+                    if client == nil { client = try self?.client(connection) }
+                    guard let current = client else { return }
+                    var readings = try await current.read(entities: entities.sorted())
                     if Task.isCancelled { return }
+                    if case let .ready(old) = self?.states[id] { readings = gaps.fill(readings, from: old) }
                     if self?.states[id] != .ready(readings) { self?.states[id] = .ready(readings) }
                     failures = 0
                 } catch {
                     if Task.isCancelled { return }
                     failures += 1
+                    client = nil
+                    let retry = Retry(after: error, failures: failures, interval: pause)
+                    pause = retry.pause
                     self?.log.error("\(connection.kind.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .private)")
-                    self?.states[id] = .failed(error as? ConnectionError)
+                    if case .ready = self?.states[id], retry.keepsValues {} else { self?.states[id] = .failed(error as? ConnectionError) }
                 }
-                // Slower after errors, so that a wrong token does not lead to a lockout.
-                let pause = connection.kind.interval * pow(2, Double(min(failures, 5)))
-                try? await Task.sleep(for: .seconds(min(pause, 1800)), tolerance: .seconds(1))
+                try? await Task.sleep(for: .seconds(pause), tolerance: .seconds(1))
             }
         }
     }
@@ -187,6 +195,7 @@ func describe(_ error: any Error) -> String {
     case .badAddress: String(localized: "The address is not valid. It starts with https:// or http://.")
     case .noSecret: String(localized: "The token is missing.")
     case .refused: String(localized: "The server refuses the token.")
+    case .busy: String(localized: "Too many requests. The server asks for a pause.")
     case let .status(code): String(localized: "The server answers with error \(code).")
     case .certificate: String(localized: "The certificate of the server is not trusted.")
     case .unexpectedAnswer: String(localized: "The answer of the server was not understood.")
