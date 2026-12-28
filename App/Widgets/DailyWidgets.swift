@@ -151,6 +151,18 @@ extension GitHubEntry {
     }
 }
 
+extension Reading {
+    /// Name for the user.
+    func name(in kind: Connection.Kind) -> String {
+        switch (kind, id) {
+        case (.github, _): GitHubEntry(rawValue: id)?.name ?? label
+        case (.claude, "today"): String(localized: "Today")
+        case (.claude, "month"): String(localized: "This month")
+        default: label
+        }
+    }
+}
+
 /// Values of Home Assistant, Proxmox, GitHub or Claude.
 struct ConnectionWidget: View {
     let widget: Widget, title: String, store: ConnectionStore, actions: ActionRunner
@@ -242,12 +254,7 @@ struct ConnectionWidget: View {
     }
 
     private func label(_ reading: Reading) -> String {
-        switch (widget.kind, reading.id) {
-        case (.github, _): GitHubEntry(rawValue: reading.id)?.name ?? reading.label
-        case (.claude, "today"): String(localized: "Today")
-        case (.claude, "month"): String(localized: "This month")
-        default: widget.options.names[reading.id].flatMap { $0.isEmpty ? nil : $0 } ?? reading.label
-        }
+        widget.options.names[reading.id].flatMap { $0.isEmpty ? nil : $0 } ?? widget.kind.connection.map { reading.name(in: $0) } ?? reading.label
     }
 
     private func open(_ link: URL) {

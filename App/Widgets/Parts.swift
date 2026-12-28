@@ -336,7 +336,7 @@ struct Cells: View {
 
     var body: some View {
         Canvas { context, size in
-            let step = size.width / Double(count), on = Int((min(max(value, 0), 1) * Double(count)).rounded())
+            let step = size.width / Double(count), on = value.isFinite ? Int((min(max(value, 0), 1) * Double(count)).rounded()) : 0
             for i in 0..<count {
                 let block = Path(CGRect(x: Double(i) * step, y: 0, width: max(step - 3, 1), height: size.height))
                 context.fill(block, with: .color(i < on ? color ?? style.accent : style.track))
@@ -362,7 +362,7 @@ struct Blocks: View {
             var on = Path(), off = Path()
             for column in 0..<columns {
                 let value = column >= offset ? shown[shown.startIndex + column - offset] : 0
-                let level = column >= offset ? max(Int((value / max(maximum, .leastNonzeroMagnitude) * Double(rows)).rounded(.up)), 1) : 0
+                let level = column >= offset ? max(Int((min(max(value / max(maximum, .leastNonzeroMagnitude), 0), 1) * Double(rows)).rounded(.up)), 1) : 0
                 for row in 0..<rows {
                     let block = CGRect(x: Double(column) * w, y: size.height - Double(row + 1) * h, width: w * 0.8, height: h * 0.8)
                     if row < level { on.addRect(block) } else { off.addRect(block) }

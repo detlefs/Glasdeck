@@ -201,6 +201,16 @@
         }
       }
     },
+    "A web widget is a folder with manifest.json and index.html. Changes to its files show up at once while this window is open." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Web-Widget ist ein Ordner mit manifest.json und index.html. Änderungen an den Dateien erscheinen sofort, solange dieses Fenster offen ist."
+          }
+        }
+      }
+    },
     "About Glasdeck…" : {
       "localizations" : {
         "de" : {
@@ -261,6 +271,16 @@
         }
       }
     },
+    "Add a value in the settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in den Einstellungen einen Wert hinzu."
+          }
+        }
+      }
+    },
     "Add app" : {
       "localizations" : {
         "de" : {
@@ -281,6 +301,26 @@
         }
       }
     },
+    "Add example" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beispiel hinzufügen"
+          }
+        }
+      }
+    },
+    "Add folder …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner hinzufügen …"
+          }
+        }
+      }
+    },
     "Add page" : {
       "localizations" : {
         "de" : {
@@ -297,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lege die Verbindung zuerst unter Verbindungen an."
+          }
+        }
+      }
+    },
+    "Add value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert hinzufügen"
           }
         }
       }
@@ -351,6 +401,26 @@
         }
       }
     },
+    "Allow and load" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben und laden"
+          }
+        }
+      }
+    },
+    "Allow in the settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen erlauben"
+          }
+        }
+      }
+    },
     "Allow the control in System Settings › Privacy › Automation." : {
       "localizations" : {
         "de" : {
@@ -367,6 +437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diesen Shell-Befehl erlauben?"
+          }
+        }
+      }
+    },
+    "Allow this widget in the settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube dieses Widget in den Einstellungen."
           }
         }
       }
@@ -417,6 +497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisch"
+          }
+        }
+      }
+    },
+    "automatic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "automatisch"
           }
         }
       }
@@ -642,6 +732,16 @@
         }
       }
     },
+    "Chart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf"
+          }
+        }
+      }
+    },
     "Choose a connection in the settings." : {
       "localizations" : {
         "de" : {
@@ -658,6 +758,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle in den Einstellungen einen Ort."
+          }
+        }
+      }
+    },
+    "Choose a web widget in the settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle in den Einstellungen ein Web-Widget."
           }
         }
       }
@@ -882,6 +992,16 @@
         }
       }
     },
+    "Connects to" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet sich mit"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
@@ -918,6 +1038,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diagonale korrigieren (Zoll)"
+          }
+        }
+      }
+    },
+    "CPU temperature" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU-Temperatur"
           }
         }
       }
@@ -1012,6 +1142,16 @@
         }
       }
     },
+    "Decimals: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachkommastellen: %lld"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
@@ -1102,12 +1242,42 @@
         }
       }
     },
+    "Disk free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume frei"
+          }
+        }
+      }
+    },
+    "Disk used" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume belegt"
+          }
+        }
+      }
+    },
     "Display" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Display"
+          }
+        }
+      }
+    },
+    "Download" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
           }
         }
       }
@@ -1168,6 +1338,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erhöht"
+          }
+        }
+      }
+    },
+    "Enter the largest value, for example the size of the disk in bytes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trage den größten Wert ein, zum Beispiel die Größe des Volumes in Byte."
           }
         }
       }
@@ -1248,6 +1428,16 @@
         }
       }
     },
+    "Format and limits" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format und Grenzen"
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "de" : {
@@ -1284,6 +1474,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Von"
+          }
+        }
+      }
+    },
+    "from the source" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "von der Quelle"
           }
         }
       }
@@ -1352,12 +1552,32 @@
         }
       }
     },
+    "Glasdeck requests this address regularly. It becomes part of the profile, so do not enter passwords or keys." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glasdeck ruft diese Adresse regelmäßig ab. Sie wird Teil des Profils, gib deshalb keine Passwörter oder Schlüssel ein."
+          }
+        }
+      }
+    },
     "Glass" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glas"
+          }
+        }
+      }
+    },
+    "GPU temperature" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPU-Temperatur"
           }
         }
       }
@@ -1404,6 +1624,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Grid %1$lld × %2$lld. Drag to move, use the handles to resize."
+          }
+        }
+      }
+    },
+    "higher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "höher ist"
           }
         }
       }
@@ -1619,6 +1849,16 @@
         }
       }
     },
+    "Largest value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größter Wert"
+          }
+        }
+      }
+    },
     "Left" : {
       "localizations" : {
         "de" : {
@@ -1659,12 +1899,32 @@
         }
       }
     },
+    "Links to other files are not allowed: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verweise auf andere Dateien sind nicht erlaubt: %@"
+          }
+        }
+      }
+    },
     "Load per core" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auslastung je Kern"
+          }
+        }
+      }
+    },
+    "Load values" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werte laden"
           }
         }
       }
@@ -1719,6 +1979,16 @@
         }
       }
     },
+    "lower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niedriger ist"
+          }
+        }
+      }
+    },
     "Lowest" : {
       "localizations" : {
         "de" : {
@@ -1735,6 +2005,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac und Bluetooth-Geräte"
+          }
+        }
+      }
+    },
+    "Made with HTML and JavaScript" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit HTML und JavaScript gebaut"
+          }
+        }
+      }
+    },
+    "manifest.json is not valid: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "manifest.json ist ungültig: %@"
           }
         }
       }
@@ -1829,12 +2119,42 @@
         }
       }
     },
+    "Move down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten"
+          }
+        }
+      }
+    },
     "Move to page" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf Seite verschieben"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben"
+          }
+        }
+      }
+    },
+    "Move web widget to the trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web-Widget in den Papierkorb legen"
           }
         }
       }
@@ -1966,6 +2286,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Netzwerk"
+          }
+        }
+      }
+    },
+    "never" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nie"
           }
         }
       }
@@ -2180,6 +2510,16 @@
         }
       }
     },
+    "not allowed yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch nicht erlaubt"
+          }
+        }
+      }
+    },
     "Not available" : {
       "localizations" : {
         "de" : {
@@ -2206,6 +2546,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht auf diesem Mac"
+          }
+        }
+      }
+    },
+    "not set up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht eingerichtet"
           }
         }
       }
@@ -2256,6 +2606,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nichts zu erledigen"
+          }
+        }
+      }
+    },
+    "Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt"
+          }
+        }
+      }
+    },
+    "Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahl"
           }
         }
       }
@@ -2370,6 +2740,16 @@
         }
       }
     },
+    "Opens web pages after a tap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet nach dem Antippen Webseiten"
+          }
+        }
+      }
+    },
     "Options" : {
       "localizations" : {
         "de" : {
@@ -2390,6 +2770,16 @@
         }
       }
     },
+    "Own" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene"
+          }
+        }
+      }
+    },
     "Own color" : {
       "localizations" : {
         "de" : {
@@ -2406,6 +2796,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eigenes Bild"
+          }
+        }
+      }
+    },
+    "Own Widget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigenes Widget"
           }
         }
       }
@@ -2466,6 +2866,16 @@
         }
       }
     },
+    "Path of the value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad des Werts"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "de" : {
@@ -2522,6 +2932,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Berechtigung fehlt"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigungen"
           }
         }
       }
@@ -2717,6 +3137,16 @@
         }
       }
     },
+    "Put together from any values" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus beliebigen Werten zusammengestellt"
+          }
+        }
+      }
+    },
     "Quieter" : {
       "localizations" : {
         "de" : {
@@ -2777,6 +3207,16 @@
         }
       }
     },
+    "Reads" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest"
+          }
+        }
+      }
+    },
     "Ready" : {
       "localizations" : {
         "de" : {
@@ -2793,6 +3233,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufnehmen …"
+          }
+        }
+      }
+    },
+    "Red from" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rot ab"
+          }
+        }
+      }
+    },
+    "Red if the value is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rot, wenn der Wert"
           }
         }
       }
@@ -2843,6 +3303,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kalibrierung entfernen"
+          }
+        }
+      }
+    },
+    "Remove value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert entfernen"
           }
         }
       }
@@ -2913,6 +3383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechts"
+          }
+        }
+      }
+    },
+    "Ring" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ring"
           }
         }
       }
@@ -2997,6 +3477,16 @@
         }
       }
     },
+    "Search value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert suchen"
+          }
+        }
+      }
+    },
     "Search widgets" : {
       "localizations" : {
         "de" : {
@@ -3063,6 +3553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kurzbefehl"
+          }
+        }
+      }
+    },
+    "Show as" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen als"
           }
         }
       }
@@ -3217,12 +3717,42 @@
         }
       }
     },
+    "Smallest value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleinster Wert"
+          }
+        }
+      }
+    },
     "Snow" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schnee"
+          }
+        }
+      }
+    },
+    "Source" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle"
+          }
+        }
+      }
+    },
+    "SSD temperature" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSD-Temperatur"
           }
         }
       }
@@ -3313,6 +3843,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tönung: %@ %%"
+          }
+        }
+      }
+    },
+    "Swap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap"
           }
         }
       }
@@ -3457,6 +3997,26 @@
         }
       }
     },
+    "The answer has no value at this place." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort hat an dieser Stelle keinen Wert."
+          }
+        }
+      }
+    },
+    "The answer has no values." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort enthält keine Werte."
+          }
+        }
+      }
+    },
     "The answer of the server was not understood." : {
       "localizations" : {
         "de" : {
@@ -3537,6 +4097,16 @@
         }
       }
     },
+    "The file %@ is missing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei %@ fehlt."
+          }
+        }
+      }
+    },
     "The file is damaged at %@." : {
       "localizations" : {
         "de" : {
@@ -3563,6 +4133,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Datei braucht eine neuere Version von Glasdeck (Format %lld)."
+          }
+        }
+      }
+    },
+    "The folder %@ already contains another web widget." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner %@ enthält bereits ein anderes Web-Widget."
           }
         }
       }
@@ -3677,6 +4257,16 @@
         }
       }
     },
+    "The servers can receive everything the widget reads. Allow it only if you trust its author." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Server können alles erhalten, was das Widget liest. Erlaube es nur, wenn du dem Autor vertraust."
+          }
+        }
+      }
+    },
     "The status line is connected." : {
       "localizations" : {
         "de" : {
@@ -3717,6 +4307,16 @@
         }
       }
     },
+    "The widget is too large. Up to 500 files and 20 MB are allowed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Widget ist zu groß. Erlaubt sind bis zu 500 Dateien und 20 MB."
+          }
+        }
+      }
+    },
     "Theme" : {
       "localizations" : {
         "de" : {
@@ -3743,6 +4343,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es gibt noch keine Verbindungen."
+          }
+        }
+      }
+    },
+    "There is no readable manifest.json in the folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Ordner ist keine lesbare manifest.json."
           }
         }
       }
@@ -3813,6 +4423,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Seite erscheint von selbst, solange eine dieser Apps im Vordergrund ist. Danach kommt die vorherige Seite zurück."
+          }
+        }
+      }
+    },
+    "This web widget is not installed on this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Web-Widget ist auf diesem Mac nicht installiert."
+          }
+        }
+      }
+    },
+    "This widget has no access to the network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Widget hat keinen Zugriff auf das Netzwerk."
           }
         }
       }
@@ -3987,6 +4617,16 @@
         }
       }
     },
+    "Unit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einheit"
+          }
+        }
+      }
+    },
     "Unknown" : {
       "localizations" : {
         "de" : {
@@ -4013,6 +4653,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktualisierung"
+          }
+        }
+      }
+    },
+    "Upload" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload"
           }
         }
       }
@@ -4073,6 +4723,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tönung des Stils verwenden"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert"
+          }
+        }
+      }
+    },
+    "Value %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert %lld"
           }
         }
       }
@@ -4187,6 +4857,36 @@
         }
       }
     },
+    "Web address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webadresse"
+          }
+        }
+      }
+    },
+    "Web Widget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web-Widget"
+          }
+        }
+      }
+    },
+    "Web widget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web-Widget"
+          }
+        }
+      }
+    },
     "Week %lld" : {
       "localizations" : {
         "de" : {
@@ -4227,12 +4927,32 @@
         }
       }
     },
+    "Wide widgets show their values side by side, others one below the other." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breite Widgets zeigen ihre Werte nebeneinander, andere untereinander."
+          }
+        }
+      }
+    },
     "Wider widgets show more weeks. GitHub leaves out private repositories unless private contributions are turned on in your GitHub profile." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breitere Widgets zeigen mehr Wochen. Private Repos zählt GitHub nur mit, wenn private Beiträge in deinem GitHub-Profil eingeschaltet sind."
+          }
+        }
+      }
+    },
+    "Widget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget"
           }
         }
       }

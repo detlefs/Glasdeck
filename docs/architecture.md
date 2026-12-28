@@ -34,7 +34,7 @@ user-placeable widgets on macOS 26 and later:
 
 Rejected: Tauri, Electron and other cross-platform stacks. Their only advantage was Windows and Linux support, and they would cost native glass and direct system access.
 
-The HTML prototypes in `prototype/` are the visual and functional reference and are removed once the app has caught up. They still use the former working title TouchScreenDash and its profile format. Their code is not reused.
+The HTML prototypes of the design phase were removed on 2026-12-28, after the app had caught up; they remain in the Git history. Their code is not reused.
 
 ### 2.1 Known platform limits
 
@@ -77,7 +77,7 @@ The dashboard and the settings UI are separate front ends of the same core. Sugg
 - **Live sync:** both windows observe the same `ProfileStore`, so every change shows up on the dashboard at once. Closing the settings window leaves the dashboard running.
 - **Profile file:** `glasdeck.profile` (display, nav bar, theme, pages) is the unit of export/import and backup – the same format the core stores per display.
 - Inspired by Fremkit's admin (live page in the middle, pages and widget library on the left, inspector on the right, screen dialog for grid and nav bar), but as a native window.
-- Prototypes: display https://claude.ai/artifact/YSh5ETKpwD6GeUJ55tX7uv · settings app https://claude.ai/artifact/28AFTKMLbpHAQinYbHAWLU (sources in `prototype/`; artifacts cannot share data, so the hand-off there is a copied profile JSON; served from one origin, changes reach the display live).
+- Prototypes: display https://claude.ai/artifact/YSh5ETKpwD6GeUJ55tX7uv · settings app https://claude.ai/artifact/28AFTKMLbpHAQinYbHAWLU.
 
 ### 3.1 Display Manager
 
@@ -128,40 +128,23 @@ Every touch device gets a **calibration** (offset, scale, rotation, swapped axes
 | Builder | settings app, no code | value, text or chart from a data source |
 | Web widget | HTML/CSS/JS in a folder with a manifest | everything else |
 
-The builder and web widgets are planned for version 1.1.
+#### Builder
 
-#### Web widget SDK
+`Widget.Options.parts` holds up to twelve `BuilderPart`s: a `ValueSource` (value of the Mac, reading of a connection, web address with a JSON path) and a style (number, bar, ring, chart). `ValueFeed` runs one loop per web address, however many values come from it, and keeps the last 60 numbers for charts. Values of connections come from the requests `ConnectionStore` makes anyway.
 
-A web widget is a folder (distributed as a zipped `.glasdeckwidget` file, a local folder or a Git URL):
+A web address is only requested after the user has allowed exactly this address on this Mac (`ApprovedList`, fingerprints in the user defaults), because an imported profile could otherwise make the Mac call addresses in the home network. Answers are limited to 2 MB, redirects to the same host.
 
-```
-de.example.cpu/
-  manifest.json   index.html   widget.js   preview.webp   i18n/{de,en}.json
-```
+#### Web widgets
 
-```json
-{
-  "id": "de.example.cpu",
-  "name": { "en": "CPU", "de": "CPU" },
-  "version": "1.0.0",
-  "entry": "index.html",
-  "size": { "min": [1, 1], "default": [3, 3], "max": [6, 6] },
-  "permissions": { "topics": ["cpu.*"], "network": [], "actions": [] },
-  "settings": [
-    { "key": "showCores", "type": "boolean", "label": { "en": "Show cores", "de": "Kerne anzeigen" }, "default": false }
-  ]
-}
-```
+A folder in `~/Library/Application Support/Glasdeck/widgets` with `manifest.json` and `index.html`; [web-widgets.md](web-widgets.md) is the reference for authors.
 
-- Runs in its own `WKWebView` with a non-persistent data store. Files come from a `WKURLSchemeHandler` that sends a strict CSP; there is no access to the file system. All access goes through the `glasdeck` bridge (`WKScriptMessageHandlerWithReply`):
-  `glasdeck.subscribe(topic, cb)`, `glasdeck.settings` / `glasdeck.onSettings`, `glasdeck.size` / `glasdeck.onResize` (cols, rows, px), `glasdeck.locale`,
-  `glasdeck.invoke(actionId, payload)`, `glasdeck.fetch(url)` (performed by the app, only for hosts listed in the manifest).
-- The theme arrives as CSS custom properties plus an SDK base stylesheet (`.card`, `.label`, `.value`, `.bar`), so a widget looks consistent without effort.
-- Sizes in grid units; widgets adapt their content (compact layout at 1×n).
-- The glass surface is drawn natively behind the transparent web view, so web widgets match the built-in ones.
-- Every web view costs memory. Pages that are not visible suspend their web widgets; the number per page is measured in milestone 7.
-- Development mode: the settings app watches a local folder and reloads the widget on every save.
-- German and English are supported from the start.
+- Each one runs in a `WKWebView` with a non-persistent data store. A `WKURLSchemeHandler` serves only files from its folder and sends a strict CSP. A content rule list blocks http and WebSocket as a second fence, peer connections, clipboard and camera are removed, and every navigation away from the start page is refused. The web view cannot take the keyboard focus, because the preview shares a window with text fields. Files are read outside the main thread and limited to 100 MB a minute, and a widget that floods the bridge is cut off.
+- The bridge `glasdeck.js` offers settings, values of the Mac, the theme as CSS variables, `fetch` for the servers in the manifest (done by the app) and `open` right after a tap. Servers and links need the consent of the user; the stored fingerprint covers all permissions, so a changed manifest asks again.
+- The web view gets no mouse events. SwiftUI recognizes the tap and passes it on as a click, so a swipe that starts on a web widget still turns the page. Dragging and scrolling inside a widget are therefore not possible.
+- The glass surface is drawn natively behind the transparent web view.
+- Web views on pages that are not next to the current one are hidden, which slows their timers down.
+- While the settings are open, the folder is checked every two seconds and changed widgets are loaded again.
+- Left out until somebody needs it: packages (`.glasdeckwidget`), installation from a Git URL, actions of Home Assistant and values of connections in web widgets.
 
 ### 3.4 Data Bus and providers
 
@@ -237,11 +220,10 @@ App/               app entry point, model, self-test
   Widgets/         built-in widgets (SwiftUI), looks, catalog
   Data/            feeds: system, weather, calendar, media, connections, Keychain
   Actions/         what a key does
+  WebWidgets/      bridge script, base style and example of the web widgets
   Settings/        settings window, preview editor, inspectors
 Config/            build settings; Local.xcconfig with the signing team is not in Git
 Packages/GlasdeckKit/   Swift package without UI: grid, profile, system sampler, weather, connections, touch bridge, with tests
-sdk/widget/        planned for 1.1: bridge script, base CSS, template and example for web widgets
-prototype/         HTML prototypes, visual reference until the app has caught up, then removed
 docs/
 ```
 
@@ -253,7 +235,7 @@ docs/
 4. **Core widgets** (done) – CPU, GPU, memory, disk, network, temperature, processes, clock, weather in three looks; themes with export and import.
 5. **Actions and connections** (built; Home Assistant and GitHub run with real accounts, Proxmox, the Claude API and Spotify are untested) – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
 6. **Release 1.0** (in progress) – calibration, permission onboarding, language, start at login and update check are built; signing for others, GitHub Actions, XCUITest and the Homebrew cask are open.
-7. **User widgets (1.1)** – builder, web widget host, SDK with template, packaging as `.glasdeckwidget`.
+7. **User widgets** (built) – builder, web widget host with example. Packaging is open.
 
 ## 6. Open questions
 

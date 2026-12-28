@@ -42,6 +42,8 @@ final class ConnectionStore {
 
     private(set) var list: [Connection] = []
     private(set) var states: [UUID: State] = [:]
+    /// Values so far belong to another server or account.
+    @ObservationIgnored var onReset: (UUID) -> Void = { _ in }
     /// Message when the file could not be read or written.
     private(set) var failure: String?
 
@@ -69,7 +71,7 @@ final class ConnectionStore {
     /// Adds or changes a connection. The secret is only touched if there is a new one.
     func save(_ connection: Connection, secret: String?) throws {
         // Values of another server or account must not stay visible.
-        if secret?.isEmpty == false || self[connection.id]?.address != connection.address { states[connection.id] = nil }
+        if secret?.isEmpty == false || self[connection.id]?.address != connection.address { states[connection.id] = nil; onReset(connection.id) }
         if let secret, !secret.isEmpty {
             try Keychain.write(secret, for: connection.id, name: connection.name)
             secrets[connection.id] = secret
@@ -83,6 +85,7 @@ final class ConnectionStore {
         try Keychain.delete(id)
         secrets[id] = nil
         list.removeAll { $0.id == id }
+        onReset(id)
         try write()
         restart(id)
     }

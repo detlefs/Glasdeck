@@ -10,7 +10,7 @@ import Foundation
 public struct Profile: Codable, Equatable, Sendable {
     public static let format = "glasdeck.profile"
     /// Versions 1 and 2 belonged to the HTML prototype and are not read.
-    public static let currentVersion = 7
+    public static let currentVersion = 8
 
     /// Wanted size of a grid cell in pixels.
     public var cell = CellGrid.defaultCell
@@ -171,6 +171,7 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         case cpu, gpu, memory, disk, network, temperature, processes, batteries
         case clock, weather, calendar, reminders, media, note, key
         case homeAssistant, proxmox, github, githubCalendar, claude, claudeSessions, claudeLimits
+        case builder, web
         public var id: Self { self }
     }
 
@@ -224,6 +225,11 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         public var names: [String: String] = [:]
         /// Key
         public var key = Key()
+        /// Builder
+        public var parts: [BuilderPart] = []
+        /// Web widget: its ID, and the settings its manifest offers.
+        public var webWidget = ""
+        public var settings: [String: SettingValue] = [:]
 
         public init() {}
     }
@@ -298,7 +304,7 @@ public struct Hotkey: Codable, Equatable, Sendable {
 
 extension KeyedDecodingContainer {
     /// Missing fields keep the default; wrong ones are an error.
-    fileprivate func read<T: Decodable>(_ key: Key, into value: inout T) throws {
+    func read<T: Decodable>(_ key: Key, into value: inout T) throws {
         if let found = try decodeIfPresent(T.self, forKey: key) { value = found }
     }
 }
@@ -422,6 +428,9 @@ extension Widget.Options {
         try c.read(.entities, into: &entities)
         try c.read(.names, into: &names)
         try c.read(.key, into: &key)
+        try c.read(.parts, into: &parts)
+        try c.read(.webWidget, into: &webWidget)
+        try c.read(.settings, into: &settings)
     }
 }
 

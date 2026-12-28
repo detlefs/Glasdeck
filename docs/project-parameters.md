@@ -101,7 +101,7 @@ Suggested rules:
 
 Status: decided
 
-Types (planned for version 1.1, see section 11):
+Types:
 
 - [x] **Builder:** value, text or chart from a data source, created in the settings app without programming
 - [x] **Web widget:** folder with `manifest.json` and HTML/CSS/JS

@@ -14,6 +14,7 @@ public enum ProfileFile {
     static let maxBytes = 40_000_000
     static let maxImageBytes = 3_000_000
     static let maxKeyImageBytes = 400_000
+    public static let maxParts = 12
 
     fileprivate struct Header: Decodable {
         var format: String?
@@ -114,6 +115,21 @@ public enum ProfileFile {
                 widget.options.names = widget.options.names.filter { chosen.contains($0.key) && !$0.value.isEmpty }.mapValues { String($0.prefix(60)) }
                 widget.options.key.label = String(widget.options.key.label.prefix(60))
                 if (widget.options.key.image?.count ?? 0) > maxKeyImageBytes { throw ProfileError.tooLarge }
+                widget.options.parts = widget.options.parts.prefix(maxParts).map { part in
+                    var part = part
+                    part.id = unique(part.id)
+                    part.label = String(part.label.prefix(60))
+                    part.unit = String(part.unit.prefix(12))
+                    part.decimals = clamp(part.decimals, 0...4)
+                    part.source.reading = String(part.source.reading.prefix(200))
+                    part.source.address = String(part.source.address.prefix(2000))
+                    part.source.path = String(part.source.path.prefix(300))
+                    part.source.every = clamp(part.source.every, 5...86400)
+                    return part
+                }
+                widget.options.webWidget = String(widget.options.webWidget.prefix(100))
+                if widget.options.settings.count > 50 { widget.options.settings = [:] }
+                widget.options.settings = widget.options.settings.mapValues { if case let .text(text) = $0 { .text(String(text.prefix(1000))) } else { $0 } }
                 page.widgets[w] = widget
             }
             profile.pages[p] = page

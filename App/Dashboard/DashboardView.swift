@@ -20,6 +20,7 @@ struct DashboardView: View {
                                 .frame(width: size.width, height: size.height)
                                 .clipped()
                                 .accessibilityHidden(index != model.page)
+                                .environment(\.isNearby, abs(index - model.page) <= 1)
                         }
                     }
                     .offset(x: -Double(model.page) * size.width + drag)

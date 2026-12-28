@@ -1,0 +1,10 @@
+{
+  "id": "de.feltedred.example",
+  "name": { "en": "Example", "de": "Beispiel" },
+  "version": "1.0.0",
+  "permissions": { "values": ["cpu.usage"] },
+  "settings": [
+    { "key": "title", "type": "text", "label": { "en": "Heading", "de": "Überschrift" }, "default": "CPU" },
+    { "key": "showBar", "type": "boolean", "label": { "en": "Show bar", "de": "Balken anzeigen" }, "default": true }
+  ]
+}

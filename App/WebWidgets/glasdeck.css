@@ -1,0 +1,16 @@
+/* Base style of the web widgets. Glasdeck sets the variables from the theme:
+   --accent --ink --muted --track --line --ok --warning (colors), --text (size of normal text), --unit (about 20 mm) */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+body {
+  color: var(--ink);
+  font: var(--text, 16px)/1.25 -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+.title { font-size: 1.15em; font-weight: 600; }
+.label { color: var(--muted); }
+.value { font-size: 4em; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.bar { height: 0.55em; border-radius: 1em; background: var(--track); overflow: hidden; }
+.bar > * { height: 100%; border-radius: inherit; background: var(--accent); }
+button { font: inherit; font-weight: 600; color: inherit; background: var(--track); border: 0; border-radius: 1em; padding: 0.5em 1em; }

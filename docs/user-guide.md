@@ -3,6 +3,7 @@
 - [Display and touch](#display-and-touch)
 - [Pages](#pages)
 - [Widgets](#widgets)
+- [Own widgets](#own-widgets)
 - [Keys](#keys)
 - [Connections](#connections)
 - [Style, night and navigation bar](#style-night-and-navigation-bar)
@@ -67,6 +68,33 @@ Every widget has a title that you can change or hide, an accent color and a surf
 | Home Assistant, Proxmox, GitHub, Claude API | values of a connection | see [Connections](#connections) |
 | GitHub Contributions | contribution calendar of the last 12 months | wider widgets show more weeks; tap to open your profile. Private repositories only count if private contributions are turned on in your GitHub profile |
 | Claude Sessions, Claude Limits | Claude Code on this Mac | no token needed |
+| Own Widget, Web Widget | whatever you want | see [Own widgets](#own-widgets) |
+
+## Own widgets
+
+### Builder
+
+**Own Widget** shows up to twelve values, each as number, bar, ring or chart. Wide widgets put them side by side, others one below the other.
+
+| Source | What it offers |
+|---|---|
+| This Mac | CPU, GPU, memory, disk, network, temperatures, processes, battery |
+| Connection | an entity of Home Assistant, or a value of Proxmox, GitHub or Claude |
+| Web address | a value from a JSON answer or plain text |
+
+For a web address, enter it and click **Allow and load**. Glasdeck lists the values of the answer; click the one you want. It only requests addresses you have allowed on this Mac, also when a profile was imported. Addresses are part of the profile, so do not enter passwords or keys. Servers that need a sign-in are not supported; use a Home Assistant sensor for those.
+
+**Format and limits** sets the unit, decimals and the ends of the scale, and the limit from which a value turns red.
+
+Charts show the last 60 measurements since Glasdeck was started: one per second for this Mac, and one per request for the others.
+
+### Web widgets
+
+A web widget is a folder with HTML and JavaScript, made by you or somebody else. **Add example** installs a small one to start with, **Add folder …** copies one from disk, and **Show in Finder** opens the folder where they are. [Web widgets](web-widgets.md) describes how to write one.
+
+A web widget has no access to your files or the network. If its manifest names servers, Glasdeck shows them and asks you first. When an update asks for more, it asks again.
+
+A profile contains only the name and settings of a web widget, not its files.
 
 ## Keys
 

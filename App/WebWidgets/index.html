@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Example</title>
+<link rel="stylesheet" href="/glasdeck.css">
+<style>
+  body { display: flex; flex-direction: column; gap: 0.4em; }
+  .value { flex: 1; }
+</style>
+<div class="title" id="title"></div>
+<div class="value" id="value">–</div>
+<div class="bar" id="bar"><div id="fill" style="width: 0"></div></div>
+<button id="button">0</button>
+<script>
+  const $ = (id) => document.getElementById(id);
+  glasdeck.onSettings((settings) => {
+    $("title").textContent = settings.title;
+    $("bar").hidden = !settings.showBar;
+  });
+  glasdeck.subscribe("cpu.usage", (value) => {
+    $("value").textContent = value === null ? "–" : Math.round(value) + " %";
+    $("fill").style.width = (value ?? 0) + "%";
+  });
+  let taps = 0;
+  $("button").addEventListener("click", () => { $("button").textContent = ++taps; });
+</script>

@@ -60,6 +60,7 @@ Holding the page dots on the dashboard opens the settings.
 ## Documentation
 
 - [User guide](docs/user-guide.md): widgets, keys, connections, permissions, troubleshooting
+- [Web widgets](docs/web-widgets.md): how to write your own with HTML and JavaScript
 - [Privacy](docs/privacy.md): what is stored and which servers are contacted
 - [Architecture](docs/architecture.md) and [project decisions](docs/project-parameters.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [changelog](CHANGELOG.md)

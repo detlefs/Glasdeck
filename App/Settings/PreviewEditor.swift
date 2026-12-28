@@ -181,7 +181,8 @@ extension AppModel {
             let wanted = cell.map { grid.clamp(Placement(x: $0.x, y: $0.y, w: w, h: h)) }
             if let spot = wanted.flatMap({ place in others.contains(where: place.overlaps) ? nil : place }) ?? grid.freeSpot(w: w, h: h, besides: others) {
                 let look = profile.pages[page].widgets.first { $0.kind.hasLooks }?.look ?? .family
-                let widget = Widget(kind, spot, look: look)
+                var widget = Widget(kind, spot, look: look)
+                if kind == .builder { widget.options.parts = [BuilderPart()] }
                 edit { $0.pages[page].widgets.append(widget) }
                 return widget.id
             }

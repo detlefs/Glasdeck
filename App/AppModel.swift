@@ -53,6 +53,8 @@ final class AppModel: NSObject, NSWindowDelegate {
     let media = MediaFeed()
     let connections: ConnectionStore
     let claude: ClaudeFeed
+    let values: ValueFeed
+    let web: WebWidgetStore
     @ObservationIgnored private(set) lazy var actions = ActionRunner(model: self)
     let storage: ProfileStorage
 
@@ -73,6 +75,8 @@ final class AppModel: NSObject, NSWindowDelegate {
         self.storage = storage
         connections = ConnectionStore(folder: storage.folder)
         claude = ClaudeFeed(folder: storage.folder)
+        values = ValueFeed(system: system, connections: connections)
+        web = WebWidgetStore(folder: storage.folder.appending(path: "widgets", directoryHint: .isDirectory))
     }
 
     // MARK: - Display
@@ -123,6 +127,7 @@ final class AppModel: NSObject, NSWindowDelegate {
             self?.settingsSection = .display
             self?.openSettings()
         }
+        web.onChange = { [weak self] in self?.updateFeeds() }
         refresh()
         checkForUpdate()
         if target == nil || notice != nil { openSettings() }
@@ -307,7 +312,12 @@ final class AppModel: NSObject, NSWindowDelegate {
         scheduleRotation()
         let visible = (target != nil && showsDashboard) || settingsAreOpen
         let widgets = visible ? profile.pages.flatMap(\.widgets) : []
-        system.topics = widgets.reduce(into: SystemTopics(visible ? profile.navigation.items.map(\.gauge.topics) : [])) { $0.formUnion($1.kind.topics) }
+        let parts = widgets.filter { $0.kind == .builder }.flatMap(\.options.parts), sources = parts.map(\.source)
+        web.watches = settingsAreOpen
+        system.topics = widgets.reduce(into: SystemTopics(visible ? profile.navigation.items.map(\.gauge.topics) : [])) { topics, widget in
+            topics.formUnion(widget.kind.topics)
+            if widget.kind == .web { topics.formUnion(SystemTopics(web[widget.options.webWidget]?.manifest.values.map(\.topics) ?? [])) }
+        }.union(SystemTopics(sources.filter { $0.kind == .system }.map(\.system.topics)))
         calendar.needed = Set(widgets.compactMap { $0.kind == .calendar ? .event : $0.kind == .reminders ? .reminder : nil })
         connections.needed = widgets.reduce(into: [:]) { needed, widget in
             guard widget.kind.connection != nil, let id = widget.options.connection else { return }
@@ -318,7 +328,8 @@ final class AppModel: NSObject, NSWindowDelegate {
             default: [String]()
             }
             needed[id, default: []].formUnion(entities)
-        }
+        }.merging(sources.filter { $0.kind == .connection && !$0.reading.isEmpty }.compactMap { source in source.connection.map { ($0, [source.reading]) } }) { $0.union($1) }
+        values.need(Set(sources), charted: Set(parts.filter { $0.style == .chart }.map(\.source)))
         claude.needed = widgets.reduce(into: []) { $0.formUnion($1.kind == .claudeSessions ? .sessions : $1.kind == .claudeLimits ? .limits : []) }
         weather.cities = Set(widgets.compactMap { $0.kind == .weather ? $0.options.city : nil })
     }
@@ -329,7 +340,7 @@ final class AppModel: NSObject, NSWindowDelegate {
 
     func openSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: self)))
+            let window = SettingsWindow(contentViewController: NSHostingController(rootView: SettingsView(model: self)))
             window.title = "Glasdeck"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.isReleasedWhenClosed = false

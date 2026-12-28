@@ -36,6 +36,9 @@ public struct Reading: Equatable, Sendable, Identifiable {
     public var id: String
     public var label: String
     public var value: String
+    /// The value without unit and notation, for the widget builder.
+    public var number: Double?
+    public var unit = ""
     /// 0...1, for a bar.
     public var share: Double?
     /// State of something that can be switched; nil if it cannot.
@@ -47,13 +50,15 @@ public struct Reading: Equatable, Sendable, Identifiable {
     /// Only in the contribution calendar.
     public var days: [Contribution] = []
 
-    public init(id: String, label: String, value: String, share: Double? = nil, isOn: Bool? = nil, link: URL? = nil) {
+    public init(id: String, label: String, value: String, share: Double? = nil, isOn: Bool? = nil, link: URL? = nil, number: Double? = nil, unit: String = "") {
         self.id = id
         self.label = label
         self.value = value
         self.share = share
         self.isOn = isOn
         self.link = link
+        self.number = number
+        self.unit = unit
     }
 }
 
@@ -140,7 +145,7 @@ public struct Retry: Equatable, Sendable {
         keepsValues = (isBusy || isOutage) && failures < Self.visibleAfter
         // A limit usually ends after a minute. Other errors slow down at once, so that a wrong token does not lead to a lockout.
         let seconds = isBusy || isOutage ? (isBusy ? 60 : min(interval, 10)) * pow(2, Double(min(failures - 1, 5))) : interval * pow(2, Double(min(failures, 5)))
-        pause = min(seconds, 1800)
+        pause = min(seconds, max(interval, 1800))
     }
 }
 
@@ -237,7 +242,7 @@ public struct ConnectionClient: Sendable {
         let attributes = object["attributes"] as? [String: Any] ?? [:], unit = attributes["unit_of_measurement"] as? String
         let canSwitch = switchable.contains(String(id.prefix { $0 != "." })) && ["on", "off"].contains(state)
         let share = unit == "%" ? Double(state).map { min(max($0 / 100, 0), 1) } : nil
-        return Reading(id: id, label: attributes["friendly_name"] as? String ?? id, value: unit.map { measured(state, unit: $0) } ?? state, share: share, isOn: canSwitch ? state == "on" : nil)
+        return Reading(id: id, label: attributes["friendly_name"] as? String ?? id, value: unit.map { measured(state, unit: $0) } ?? state, share: share, isOn: canSwitch ? state == "on" : nil, number: JSONValues.finite(state), unit: unit ?? "")
     }
 
     /// Number in the notation of the user, with the decimals Home Assistant sends. Words such as "unavailable" have no unit.
@@ -266,12 +271,13 @@ public struct ConnectionClient: Sendable {
                 readings.append(Reading(id: "node-\(name)", label: name, value: node.status ?? "?"))
                 continue
             }
-            if let cpu = node.cpu { readings.append(Reading(id: "cpu-\(name)", label: "\(name) CPU", value: "\(Int((cpu * 100).rounded())) %", share: min(cpu, 1))) }
-            if let mem = node.mem, let max = node.maxmem, max > 0 { readings.append(Reading(id: "ram-\(name)", label: "\(name) RAM", value: "\(Int((mem / max * 100).rounded())) %", share: min(mem / max, 1))) }
+            if let cpu = node.cpu { readings.append(Reading(id: "cpu-\(name)", label: "\(name) CPU", value: "\(Int((cpu * 100).rounded())) %", share: min(cpu, 1), number: cpu * 100, unit: "%")) }
+            if let mem = node.mem, let max = node.maxmem, max > 0 { readings.append(Reading(id: "ram-\(name)", label: "\(name) RAM", value: "\(Int((mem / max * 100).rounded())) %", share: min(mem / max, 1), number: mem / max * 100, unit: "%")) }
         }
         for (type, label) in [("qemu", "VM"), ("lxc", "LXC")] {
             let guests = all.filter { $0.type == type && $0.template != 1 }
-            if !guests.isEmpty { readings.append(Reading(id: type, label: label, value: "\(guests.count { $0.status == "running" })/\(guests.count)")) }
+            let running = guests.count { $0.status == "running" }
+            if !guests.isEmpty { readings.append(Reading(id: type, label: label, value: "\(running)/\(guests.count)", number: Double(running))) }
         }
         return readings
     }
@@ -283,7 +289,7 @@ public struct ConnectionClient: Sendable {
         struct Answer: Decodable { var total_count: Int }
         let count = try JSONDecoder().decode(Answer.self, from: try await get("/search/issues", query: [("q", entry.query), ("per_page", "1")])).total_count
         let link = URL(string: "https://github.com/\(entry.page)")?.appending(queryItems: [URLQueryItem(name: "q", value: entry.query)])
-        return Reading(id: entry.rawValue, label: entry.rawValue, value: "\(count)", link: link)
+        return Reading(id: entry.rawValue, label: entry.rawValue, value: "\(count)", link: link, number: Double(count))
     }
 
     /// - Parameter alone: without other readings, an error is one of the whole connection.
@@ -327,11 +333,8 @@ public struct ConnectionClient: Sendable {
             guard let cents = Double(row.cost.amount), let day = try? Date(row.starting_at, strategy: .iso8601) else { throw ConnectionError.unexpectedAnswer }
             return (day: day, dollars: cents / 100)
         }
-        func text(_ value: Double) -> String { value.formatted(.currency(code: "USD")) }
-        return [
-            Reading(id: "today", label: "today", value: text(days.filter { $0.day == today }.reduce(0) { $0 + $1.dollars })),
-            Reading(id: "month", label: "month", value: text(days.reduce(0) { $0 + $1.dollars })),
-        ]
+        func reading(_ id: String, _ value: Double) -> Reading { Reading(id: id, label: id, value: value.formatted(.currency(code: "USD")), number: value, unit: "$") }
+        return [reading("today", days.filter { $0.day == today }.reduce(0) { $0 + $1.dollars }), reading("month", days.reduce(0) { $0 + $1.dollars })]
     }
 
     // MARK: - HTTP

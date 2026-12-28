@@ -12,6 +12,7 @@ First version, not released yet.
 - Widgets for system values, batteries, clock, weather, calendar, reminders, music and notes
 - Keys with nine kinds of actions and a second action when held
 - Connections to Home Assistant, Proxmox, GitHub and Claude; widgets for Claude Code and the GitHub contribution calendar
+- Own widgets: a builder for values of the Mac, connections and web addresses, and web widgets with HTML and JavaScript
 - Pages that appear while a certain app is in front
 - Themes, three looks, dimming at night
 - English and German

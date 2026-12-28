@@ -15,7 +15,7 @@ struct WidgetInspector: View {
                     // Keys and media have no title line.
                     if widget.kind != .key, widget.kind != .media {
                         // These show a title only if the user has entered one.
-                        let needsText = widget.kind == .note || widget.kind == .clock && widget.look != .console
+                        let needsText = widget.kind == .note || widget.kind == .web || widget.kind == .clock && widget.look != .console
                         Toggle("Show title", isOn: bind(\.showsTitle, true)).disabled(needsText && widget.title.isEmpty)
                     }
                     if widget.kind.hasLooks { LookPicker(model: model, widget: widget) }
@@ -124,6 +124,8 @@ struct WidgetInspector: View {
             Section("Options") { Text("Shows the sessions of Claude Code on this Mac. No token is needed.").foregroundStyle(.secondary) }
         case .claudeLimits:
             Section("Options") { ClaudeLimitsSetup(feed: model.claude) }
+        case .builder: PartsInspector(model: model, parts: bind(\.options.parts, []))
+        case .web: WebWidgetInspector(model: model, id: bind(\.options.webWidget, ""), settings: bind(\.options.settings, [:]))
         case .homeAssistant, .proxmox, .github, .githubCalendar, .claude:
             Section("Options") {
                 if let kind = widget.kind.connection { ConnectionPicker(store: model.connections, kind: kind, id: bind(\.options.connection, nil)) }

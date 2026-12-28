@@ -183,10 +183,9 @@ private enum Volume {
 /// Every shell command has to be confirmed once with its full text before it runs, because
 /// profiles can come from other people. The list stays on this computer, outside the profile.
 enum ShellApproval {
-    private static let key = "approvedCommands"
-    private static func hash(_ command: String) -> String { SHA256.hash(data: Data(command.utf8)).map { String(format: "%02x", $0) }.joined() }
+    private static let list = ApprovedList(key: "approvedCommands")
 
-    static func isApproved(_ command: String) -> Bool { UserDefaults.standard.stringArray(forKey: key)?.contains(hash(command)) == true }
+    static func isApproved(_ command: String) -> Bool { list.contains(command) }
 
     static func confirm(_ command: String) -> Bool {
         if isApproved(command) { return true }
@@ -207,7 +206,19 @@ enum ShellApproval {
         allow.keyEquivalent = ""
         NSApp.activate()
         guard alert.runModal() == .alertSecondButtonReturn else { return false }
-        UserDefaults.standard.set((UserDefaults.standard.stringArray(forKey: key) ?? []) + [hash(command)], forKey: key)
+        list.insert(command)
         return true
     }
+}
+
+/// What the user has allowed on this computer, stored as fingerprints outside the profile.
+struct ApprovedList {
+    let key: String
+
+    private var stored: [String] { UserDefaults.standard.stringArray(forKey: key) ?? [] }
+    private func hash(_ text: String) -> String { SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined() }
+
+    func contains(_ text: String) -> Bool { stored.contains(hash(text)) }
+    func insert(_ text: String) { if !contains(text) { UserDefaults.standard.set(stored + [hash(text)], forKey: key) } }
+    func remove(_ text: String) { UserDefaults.standard.set(stored.filter { $0 != hash(text) }, forKey: key) }
 }

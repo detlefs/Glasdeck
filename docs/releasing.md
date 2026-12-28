@@ -4,7 +4,6 @@ What is left before the first public release, and the steps for each one.
 
 ## Once, before the repository goes public
 
-- [ ] Decide whether `prototype/` stays. It is no longer needed to build the app.
 - [ ] Check the Git history for secrets and personal data. The author address of every commit becomes public.
 - [ ] Turn on private vulnerability reporting; [SECURITY.md](../SECURITY.md) refers to it.
 - [ ] Add a description and topics to the repository.

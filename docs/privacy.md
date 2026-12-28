@@ -11,8 +11,10 @@ Glasdeck has no account, no telemetry, no advertising and no server of its own. 
 | `geocoding-api.open-meteo.com` | when you search for a place | the text you search for and your language |
 | Your Home Assistant, your Proxmox, `api.github.com`, `api.anthropic.com` | only if you set up the connection and use its widget or key | your token and the request |
 | Any address you choose | when you press a key with an HTTP request | what you have entered |
+| Web addresses in your own widgets | regularly, after you have allowed the address on this Mac | a normal request, no cookies |
+| Servers of a web widget | when the widget asks, after you have allowed it. Its manifest names them | what the widget puts into the address, which can include the values it reads |
 
-As with every request, these servers see your IP address. Glasdeck does not follow redirects of connections, so a token stays with its server.
+As with every request, these servers see your IP address. Glasdeck does not follow redirects of connections, so a token stays with its server. For web addresses it follows them only on the same server.
 
 Starting an app, shortcut, website or command with a key can cause traffic of its own.
 
@@ -20,9 +22,9 @@ Starting an app, shortcut, website or command with a key can cause traffic of it
 
 | Place | Content |
 |---|---|
-| `~/Library/Application Support/Glasdeck` | profiles, backups, connections without tokens, the last limits of Claude Code |
+| `~/Library/Application Support/Glasdeck` | profiles, backups, connections without tokens, your web widgets, the last limits of Claude Code |
 | Keychain | the tokens of your connections |
-| Settings of the app (`de.feltedred.glasdeck`) | chosen display, calibration, and fingerprints of the shell commands you have allowed |
+| Settings of the app (`de.feltedred.glasdeck`) | chosen display, calibration, and fingerprints of the shell commands, web addresses and web widgets you have allowed |
 
 Events, reminders, track titles, battery levels and system values are only shown, not stored. macOS saves crash reports on your Mac; they leave it only if you send them.
 

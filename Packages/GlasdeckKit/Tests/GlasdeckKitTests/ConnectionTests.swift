@@ -47,7 +47,7 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         let ha = client(.homeAssistant, "http://ha.local:8123/")
         let readings = try await ha.read(entities: ["sensor.soc", "light.desk", "sensor.gone", "../../evil"])
         #expect(readings == [
-            Reading(id: "sensor.soc", label: "sensor.soc", value: "42 %", share: 0.42),
+            Reading(id: "sensor.soc", label: "sensor.soc", value: "42 %", share: 0.42, number: 42, unit: "%"),
             Reading(id: "light.desk", label: "Desk", value: "on", isOn: true),
             Reading(id: "sensor.gone", label: "sensor.gone", value: "?"),
         ])
@@ -102,6 +102,7 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         #expect([1, 2, 3, 9].map { retry(timeout, $0).pause } == [10, 20, 40, 320])
         #expect(retry(ConnectionError.status(502), 1).keepsValues && !retry(ConnectionError.status(400), 1).keepsValues)
         #expect(!retry(ConnectionError.refused, 1).keepsValues && retry(ConnectionError.refused, 1).pause == 360)
+        #expect(Retry(after: ConnectionError.status(404), failures: 9, interval: 86400).pause == 86400)
         #expect(retry(ConnectionError.busy, 1).keepsValues && [1, 2, 9].map { retry(ConnectionError.busy, $0).pause } == [60, 120, 1800])
     }
 

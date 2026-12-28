@@ -5,7 +5,7 @@ import SwiftUI
 typealias Widget = GlasdeckKit.Widget
 
 extension Widget.Kind {
-    enum Category: CaseIterable { case system, daily, actions, connections }
+    enum Category: CaseIterable { case system, daily, actions, connections, own }
 
     var name: String {
         switch self {
@@ -31,6 +31,8 @@ extension Widget.Kind {
         case .claude: "Claude API"
         case .claudeSessions: "Claude Sessions"
         case .claudeLimits: "Claude Limits"
+        case .builder: String(localized: "Own Widget")
+        case .web: String(localized: "Web Widget")
         }
     }
 
@@ -58,6 +60,8 @@ extension Widget.Kind {
         case .claude: "Usage and cost"
         case .claudeSessions: "Running Claude Code sessions"
         case .claudeLimits: "Usage of the subscription"
+        case .builder: "Put together from any values"
+        case .web: "Made with HTML and JavaScript"
         }
     }
 
@@ -85,6 +89,8 @@ extension Widget.Kind {
         case .claude: "sparkle"
         case .claudeSessions: "terminal"
         case .claudeLimits: "gauge.with.needle"
+        case .builder: "rectangle.3.group"
+        case .web: "chevron.left.forwardslash.chevron.right"
         }
     }
 
@@ -94,6 +100,7 @@ extension Widget.Kind {
         case .clock, .weather, .calendar, .reminders, .media, .note: .daily
         case .key: .actions
         case .homeAssistant, .proxmox, .github, .githubCalendar, .claude, .claudeSessions, .claudeLimits: .connections
+        case .builder, .web: .own
         }
     }
 
@@ -104,7 +111,7 @@ extension Widget.Kind {
         case .disk, .network: (3, 5)
         case .temperature: (3, 3)
         case .clock, .note: (4, 2)
-        case .batteries, .weather, .reminders, .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits: (4, 3)
+        case .batteries, .weather, .reminders, .homeAssistant, .proxmox, .github, .claude, .claudeSessions, .claudeLimits, .builder, .web: (4, 3)
         case .calendar, .githubCalendar: (5, 3)
         case .media: (5, 2)
         case .key: (2, 2)
@@ -114,10 +121,10 @@ extension Widget.Kind {
     /// In units.
     var minimum: (w: Int, h: Int) {
         switch self {
-        case .cpu, .gpu, .memory, .disk, .network, .temperature, .clock, .weather, .note, .claudeLimits: (2, 1)
+        case .cpu, .gpu, .memory, .disk, .network, .temperature, .clock, .weather, .note, .claudeLimits, .builder: (2, 1)
         case .processes, .calendar, .reminders, .media, .homeAssistant, .proxmox, .github, .githubCalendar, .claude, .claudeSessions: (3, 2)
         case .batteries: (2, 2)
-        case .key: (1, 1)
+        case .key, .web: (1, 1)
         }
     }
 
@@ -145,6 +152,7 @@ extension Widget.Kind.Category {
         case .daily: "Everyday"
         case .actions: "Actions"
         case .connections: "Connections"
+        case .own: "Own"
         }
     }
 }
