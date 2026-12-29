@@ -33,7 +33,7 @@ struct CPUWidget: View {
             Stats(items: [("\(peak.percent) %", String(localized: "Peak"))] + (busiest.map { [("#\($0.offset + 1) · \(($0.element.last ?? 0).percent) %", String(localized: "Busiest core"))] } ?? []))
         } console: {
             ConsoleFigure(value: load.percent, unit: String(localized: "% load"))
-            Text(verbatim: String(localized: "Peak \(peak.percent) %").lowercased() + " · " + String(localized: "\(cores.count) cores").lowercased()).foregroundStyle(style.muted)
+            Text(verbatim: String(localized: "Peak \(peak.percent) %") + " · " + String(localized: "\(cores.count) cores")).foregroundStyle(style.muted)
             if m.mid { Blocks(values: feed.cpu, rows: 7, columns: 32).frame(height: m.unit * 0.72) } else { Cells(value: load) }
             if m.tall {
                 Meters(items: cores.enumerated().map { (($0.offset + 1).formatted(.number.precision(.integerLength(2))), $0.element.last ?? 0, ($0.element.last ?? 0).percent, nil) }, labelWidth: 1.6)
@@ -120,14 +120,14 @@ struct GPUWidget: View {
             Stats(items: [("\(peak.percent) %", String(localized: "Peak")), ("\(low.percent) %", String(localized: "Lowest"))])
         } console: {
             ConsoleFigure(value: load.percent, unit: String(localized: "% active"))
-            Text(verbatim: chip.lowercased()).foregroundStyle(style.muted)
+            Text(verbatim: chip).foregroundStyle(style.muted)
             if m.mid {
                 Blocks(values: feed.gpu, rows: m.tall ? 12 : 7, columns: 32)
                 Foot(labels: ["−32 s", String(localized: "now")])
             } else {
                 Cells(value: load)
             }
-            if m.tall { KeyValues(items: [(String(localized: "Peak").lowercased(), "\(peak.percent) %"), (String(localized: "Lowest").lowercased(), "\(low.percent) %")]) }
+            if m.tall { KeyValues(items: [(String(localized: "Peak"), "\(peak.percent) %"), (String(localized: "Lowest"), "\(low.percent) %")]) }
         }
     }
 }
@@ -146,7 +146,7 @@ struct MemoryWidget: View {
         ]
         let pressure = memory.pressure, level = pressure?.level ?? .normal, pressureText = pressure.map { $0.share.percent + " %" } ?? "–"
         let of = String(localized: "of \((memory.total / 1_073_741_824).text()) GB")
-        LookView(widget: widget, title: title, symbol: "memorychip", strip: (title, gibibytes(memory.used), "GB", memory.used / total), status: pressure.map { (level == .normal ? "ok" : name(level).lowercased(), style.color($0.level)) }) {
+        LookView(widget: widget, title: title, symbol: "memorychip", strip: (title, gibibytes(memory.used), "GB", memory.used / total), status: pressure.map { (level == .normal ? "ok" : name(level), style.color($0.level)) }) {
             Hero(label: String(localized: "In use"), value: gibibytes(memory.used), unit: "GB", notes: [of], status: m.mid ? nil : pressure.map { style.color($0.level, onHero: true) })
             GeometryReader { g in
                 HStack(spacing: 3) {
@@ -196,10 +196,10 @@ struct MemoryWidget: View {
             if m.mid {
                 let count = m.tall ? 112 : 56, cell = total / Double(count)
                 HStack {
-                    Text(verbatim: String(localized: "1 cell = \((cell / 1_048_576).text()) MB").lowercased()).foregroundStyle(style.muted)
+                    Text(verbatim: String(localized: "1 cell = \((cell / 1_048_576).text()) MB")).foregroundStyle(style.muted)
                     if !m.tall {
                         Spacer(minLength: 0)
-                        Text(verbatim: String(localized: "Pressure").lowercased() + " " + pressureText).foregroundStyle(style.color(level))
+                        Text(verbatim: String(localized: "Pressure") + " " + pressureText).foregroundStyle(style.color(level))
                     }
                 }
                 Canvas { context, size in
@@ -213,7 +213,7 @@ struct MemoryWidget: View {
             } else {
                 Cells(value: memory.used / total)
             }
-            if m.tall { KeyValues(items: parts.map { ($0.name.lowercased(), gibibytes($0.bytes) + " GB") } + [("swap", gibibytes(memory.swap) + " GB"), (String(localized: "Pressure").lowercased(), pressureText)]) }
+            if m.tall { KeyValues(items: parts.map { ($0.name, gibibytes($0.bytes) + " GB") } + [("Swap", gibibytes(memory.swap) + " GB"), (String(localized: "Pressure"), pressureText)]) }
         }
     }
 
@@ -292,7 +292,7 @@ struct DiskWidget: View {
                     ForEach(shown.prefix(m.tall ? 4 : 2)) { volume in
                         let size = amount(volume.free)
                         HStack {
-                            Text(verbatim: volume.name.lowercased())
+                            Text(verbatim: volume.name)
                             Spacer(minLength: 0)
                             Text(verbatim: "\(size.value) \(size.unit)").fontWeight(.bold).fixedSize()
                         }
@@ -404,9 +404,9 @@ struct TemperatureWidget: View {
             } side: {
                 Stats(items: found.dropFirst().prefix(2).map { ($0.value.text() + "°", $0.name) } + (found.count < 3 ? [(limit.text() + "°", String(localized: "Warning"))] : []))
             } console: {
-                if m.mid { ConsoleFigure(value: main.value.text(), unit: "°C " + main.name.lowercased()) }
-                Meters(items: found.prefix(m.mid ? 4 : 2).map { ($0.name.lowercased(), share($0.value), $0.value.text() + "°", color($0.value)) })
-                if m.tall { KeyValues(items: [(String(localized: "Warning").lowercased(), limit.text() + " °C")]) }
+                if m.mid { ConsoleFigure(value: main.value.text(), unit: "°C " + main.name) }
+                Meters(items: found.prefix(m.mid ? 4 : 2).map { ($0.name, share($0.value), $0.value.text() + "°", color($0.value)) })
+                if m.tall { KeyValues(items: [(String(localized: "Warning"), limit.text() + " °C")]) }
             }
         } else {
             Unavailable(title: title, symbol: "thermometer.medium")
@@ -438,8 +438,8 @@ struct ProcessesWidget: View {
             } side: {
                 Legend(items: list.prefix(4).enumerated().map { (colors[$0.offset], $0.element.name, ($0.element.cpu * 100).text(1) + " %") })
             } console: {
-                Meters(items: list.prefix(rows).map { ($0.name.lowercased(), $0.cpu / most, ($0.cpu * 100).text(1), nil) }, labelWidth: 6)
-                if m.tall { KeyValues(items: [(String(localized: "Processes").lowercased(), feed.sample.processCount.formatted())]) }
+                Meters(items: list.prefix(rows).map { ($0.name, $0.cpu / most, ($0.cpu * 100).text(1), nil) }, labelWidth: 6)
+                if m.tall { KeyValues(items: [(String(localized: "Processes"), feed.sample.processCount.formatted())]) }
             }
         } else {
             Unavailable(title: title, symbol: "list.bullet")

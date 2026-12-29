@@ -91,12 +91,12 @@ struct ClaudeLimitsWidget: View {
                 (color(long?.used ?? 0) ?? style.ink, days, long.map { percent($0.used) } ?? "–"),
             ])
         } console: {
-            ConsoleFigure(value: value, unit: unit + " " + hours.lowercased())
+            ConsoleFigure(value: value, unit: unit + " " + hours)
             if m.mid {
                 Cells(value: short?.used ?? 0, color: color(short?.used ?? 0))
-                KeyValues(items: [(String(localized: "Reset").lowercased(), reset(short) ?? "–"), (days.lowercased(), long.map { percent($0.used) } ?? "–")])
+                KeyValues(items: [(String(localized: "Reset"), reset(short) ?? "–"), (days, long.map { percent($0.used) } ?? "–")])
                 Cells(value: long?.used ?? 0, color: color(long?.used ?? 0) ?? style.ink)
-                KeyValues(items: [(String(localized: "Reset").lowercased(), reset(long) ?? "–")])
+                KeyValues(items: [(String(localized: "Reset"), reset(long) ?? "–")])
                 Spacer(minLength: 0)
             } else {
                 Meters(items: [

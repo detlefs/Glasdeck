@@ -131,17 +131,17 @@ struct ClockView: View {
         VStack(alignment: .leading, spacing: unit * 0.075) {
             if metrics.title {
                 HStack {
-                    Text(verbatim: widget.displayTitle.lowercased()).fontWeight(.bold)
+                    Text(verbatim: widget.displayTitle).fontWeight(.bold)
                     Rectangle().fill(style.line).frame(height: 2)
                     Circle().fill(style.ok).frame(width: text * 0.6, height: text * 0.6)
-                    Text(verbatim: TimeZone.autoupdatingCurrent.abbreviation(for: now)?.lowercased() ?? "").foregroundStyle(style.ok)
+                    Text(verbatim: TimeZone.autoupdatingCurrent.abbreviation(for: now) ?? "").foregroundStyle(style.ok)
                 }
             }
             big(now, design: .monospaced).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             if options.showsDate {
                 HStack(spacing: 0) {
-                    Text(verbatim: date(now).lowercased())
-                    if w >= 4 { Text(verbatim: " · "); week(now).textCase(.lowercase) }
+                    Text(verbatim: date(now))
+                    if w >= 4 { Text(verbatim: " · "); week(now) }
                 }
                 .foregroundStyle(style.muted)
             }

@@ -129,6 +129,13 @@ enum SelfTest {
                     print("shot weather", i)
                     await wait(1)
                 }
+                model.edit { profile in
+                    let kinds: [Widget.Kind] = [.clock, .cpu, .gpu, .memory, .temperature, .processes, .claudeLimits, .disk, .network]
+                    profile.pages[0].widgets = kinds.enumerated().map { i, kind in Widget(kind, Placement(x: i == 8 ? 0 : i * 8, y: i == 0 ? 0 : i == 8 ? 8 : 0, w: 8, h: i % 8 == 0 ? 8 : 16), look: .console) }
+                }
+                await wait(2)
+                print("shot weather console")
+                await wait(1)
                 profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
                     [Widget(.memory, Placement(x: i * 6, y: 0, w: 3, h: 5), look: look), Widget(.memory, Placement(x: i * 6 + 3, y: 0, w: 3, h: 3), look: look), Widget(.memory, Placement(x: i * 6 + 3, y: 3, w: 3, h: 1), look: look)]
                 }

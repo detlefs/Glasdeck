@@ -99,7 +99,7 @@ struct LookView<Family: View, Chart: View, Side: View, Console: View>: View {
                 VStack(alignment: .leading, spacing: m.unit * 0.075) {
                     if m.title {
                         HStack(spacing: m.text * 0.6) {
-                            Text(verbatim: title.lowercased()).font(.system(size: m.text * 1.15, weight: .bold)).layoutPriority(1)
+                            Text(verbatim: title).font(.system(size: m.text * 1.15, weight: .bold)).layoutPriority(1)
                             Line().stroke(style.line, style: StrokeStyle(lineWidth: 2, dash: [2, 4])).frame(height: 2)
                             Circle().fill(status?.color ?? style.ok).frame(width: m.text * 0.6)
                             Text(verbatim: status?.text ?? "ok").foregroundStyle(status?.color ?? style.ok).fixedSize()
