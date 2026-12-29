@@ -27,7 +27,8 @@ struct SettingsView: View {
             }
             .toolbar { toolbar }
             .navigationTitle(Text(verbatim: model.profile.pages[model.page].name))
-            .navigationSubtitle("Page \(model.page + 1) of \(model.profile.pages.count)")
+            // As a string, because SwiftUI shows the first subtitle of a window untranslated.
+            .navigationSubtitle(Text(verbatim: String(localized: "Page \(model.page + 1) of \(model.profile.pages.count)")))
         }
     }
 

@@ -60,6 +60,8 @@ enum SelfTest {
                 model.openSettings()
                 NSApp.activate(ignoringOtherApps: true)
                 await wait(1)
+                let titled = NSApp.windows.first { $0.windowNumber == model.visibleSettingsWindow }
+                check("the settings open with the name and number of the page: \(titled?.title ?? "") | \(titled?.subtitle ?? "")", titled?.title == model.profile.pages[model.page].name && titled?.subtitle == String(localized: "Page \(model.page + 1) of \(model.profile.pages.count)"))
                 print("info settings window is key:", NSApp.keyWindow?.windowNumber == model.visibleSettingsWindow)
                 await editorChecks(model, check)
                 await focusChecks(model, check)

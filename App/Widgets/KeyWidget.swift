@@ -97,7 +97,8 @@ struct KeyPicture: View {
             default: ""
             }
             guard FileManager.default.fileExists(atPath: path) else { return nil }
-            let icon = NSWorkspace.shared.icon(forFile: path)
+            // Safari in the Applications folder is a link, whose icon has an arrow.
+            let icon = NSWorkspace.shared.icon(forFile: URL(filePath: path).resolvingSymlinksInPath().path)
             icon.size = NSSize(width: 512, height: 512)
             return icon
         }

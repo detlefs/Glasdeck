@@ -341,7 +341,8 @@ final class AppModel: NSObject, NSWindowDelegate {
     func openSettings() {
         if settingsWindow == nil {
             let window = SettingsWindow(contentViewController: NSHostingController(rootView: SettingsView(model: self)))
-            window.title = "Glasdeck"
+            // SwiftUI sets the title only when it changes.
+            window.title = profile.pages[page].name
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.isReleasedWhenClosed = false
             window.delegate = self

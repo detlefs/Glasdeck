@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+- Fixed: the settings opened with "Glasdeck" as title and an untranslated page number instead of the name of the page
+- Fixed: the icon of Safari on a key had the arrow of a link
+
 ## [0.1.0] - 2026-12-29
 
 First release.

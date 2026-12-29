@@ -335,7 +335,7 @@ struct PageInspector: View {
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
                     } label: {
                         Label { Text(verbatim: url?.deletingPathExtension().lastPathComponent ?? app) } icon: {
-                            if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20) } else { Image(systemName: "app.dashed") }
+                            if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.resolvingSymlinksInPath().path)).resizable().frame(width: 20, height: 20) } else { Image(systemName: "app.dashed") }
                         }
                     }
                 }
