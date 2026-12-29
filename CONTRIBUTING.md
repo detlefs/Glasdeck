@@ -15,7 +15,7 @@ xcodebuild -project Glasdeck.xcodeproj -scheme Glasdeck -configuration Debug -de
 build/Build/Products/Debug/Glasdeck.app/Contents/MacOS/Glasdeck --selftest
 ```
 
-Quit a running Glasdeck before the self-test. It uses a temporary profile and leaves yours alone. Start it from a terminal that has Input Monitoring. With `--editor` it drags widgets in the settings window and takes the focus; with `--looks` it shows small sizes and themes.
+Quit a running Glasdeck before the self-test. It uses a temporary profile and leaves yours alone. Start it from a terminal that has Input Monitoring. With `--widget <folder>` it shows a web widget in several sizes. With `--editor` it drags widgets in the settings window and takes the focus; with `--looks` it shows small sizes and themes.
 
 ## Rules
 

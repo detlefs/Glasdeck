@@ -1,0 +1,17 @@
+{
+  "id": "de.feltedred.service-status",
+  "name": { "en": "Service status", "de": "Dienste-Status" },
+  "version": "1.0.0",
+  "services": [
+    { "name": "GitHub", "url": "https://github.com" },
+    { "name": "Wikipedia", "url": "https://www.wikipedia.org" },
+    { "name": "Example", "url": "https://example.com" }
+  ],
+  "permissions": {
+    "hosts": ["github.com", "www.wikipedia.org", "example.com"]
+  },
+  "settings": [
+    { "key": "title", "type": "text", "label": { "en": "Heading", "de": "Überschrift" }, "default": "Services" },
+    { "key": "seconds", "type": "number", "label": { "en": "Check every … seconds", "de": "Prüfen alle … Sekunden" }, "default": 60 }
+  ]
+}

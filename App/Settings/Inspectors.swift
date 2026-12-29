@@ -449,12 +449,12 @@ enum ImageFile {
     static func scaled(_ url: URL, to pixels: Int, as type: UTType, limit: Int = 3_000_000) -> Data? {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let source = CGImageSourceCreateWithURL(url as CFURL, nil)
         var size = pixels
         while size >= 64 {
             let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: size] as CFDictionary
             let data = NSMutableData()
-            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options),
+            guard let image = source.flatMap({ CGImageSourceCreateThumbnailAtIndex($0, 0, options) }) ?? drawn(url, to: size),
                   let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else { return nil }
             CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
             guard CGImageDestinationFinalize(destination) else { return nil }
@@ -462,5 +462,18 @@ enum ImageFile {
             size = size * 3 / 4
         }
         return nil
+    }
+
+    /// Image I/O does not read SVG, AppKit does. Its longer side gets the full size, because it has no pixels of its own.
+    private static func drawn(_ url: URL, to pixels: Int) -> CGImage? {
+        guard let image = NSImage(contentsOf: url), image.isValid, image.size.width > 0, image.size.height > 0 else { return nil }
+        let scale = CGFloat(pixels) / max(image.size.width, image.size.height)
+        let size = CGSize(width: max(1, (image.size.width * scale).rounded()), height: max(1, (image.size.height * scale).rounded()))
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        image.draw(in: CGRect(origin: .zero, size: size))
+        return context.makeImage()
     }
 }

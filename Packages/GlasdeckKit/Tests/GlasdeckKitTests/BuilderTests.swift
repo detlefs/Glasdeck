@@ -85,6 +85,18 @@ struct WebWidgetTests {
         #expect(try WebWidget(folder: url).revision != widget.revision)
     }
 
+    /// The examples in the project can be installed, and each service is on a server the user is asked about.
+    @Test func examples() throws {
+        struct Services: Decodable { struct Service: Decodable { let name: String, url: URL }; let services: [Service]? }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../Web-Widgets").standardizedFileURL
+        let (widgets, problems) = WebWidget.scan(root)
+        #expect(!widgets.isEmpty && problems.isEmpty)
+        for widget in widgets {
+            let services = try JSONDecoder().decode(Services.self, from: Data(contentsOf: widget.folder.appending(path: "manifest.json"))).services ?? []
+            #expect(services.allSatisfy { widget.manifest.permissions.hosts.contains($0.url.host() ?? "") })
+        }
+    }
+
     @Test(arguments: [#"{"id": "../x", "name": "x"}"#, #"{"id": "A b", "name": "x"}"#, #"{"name": "x"}"#, #"{"id": "x", "name": "x", "permissions": {"values": ["passwords"]}}"#,
                       #"{"id": "x", "name": "x", "permissions": {"values": [".*"]}}"#, #"{"id": "x", "name": "x", "permissions": {"hosts": ["*"]}}"#, #"{"id": "x", "name": "x", "permissions": {"hosts": ["a.example/path"]}}"#, "{"])
     func wrongManifest(_ text: String) throws {

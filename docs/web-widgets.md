@@ -11,6 +11,8 @@ de.example.load/
   …               scripts, styles, images and fonts
 ```
 
+A finished widget to look at is in [`Web-Widgets/service-status`](../Web-Widgets/README.md).
+
 A widget can have up to 500 files and 20 MB. Links to files outside its folder are refused.
 
 ## manifest.json
@@ -63,6 +65,8 @@ A widget can have up to 500 files and 20 MB. Links to files outside its folder a
 | `settings` | up to 50 fields for the inspector. `type` is `boolean`, `number`, `text` or `choice` |
 
 A widget with `hosts` or `links` only starts after the user has allowed it. Changed permissions have to be allowed again.
+
+Glasdeck reads the manifest at every start, and every two seconds while the settings are open. The settings of the widget are kept. Fields that Glasdeck does not know are ignored, so a widget can keep its own configuration there and read it with `fetch("manifest.json")`.
 
 ## glasdeck
 

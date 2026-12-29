@@ -98,7 +98,7 @@ A profile contains only the name and settings of a web widget, not its files.
 
 ## Keys
 
-A key shows the icon of an app, an SF Symbol or your own image. **When tapped** is its action, **When held** an optional second one that runs after 0.6 seconds.
+A key shows the icon of an app, an SF Symbol or your own image, SVG included. **When tapped** is its action, **When held** an optional second one that runs after 0.6 seconds.
 
 | Action | Notes |
 |---|---|

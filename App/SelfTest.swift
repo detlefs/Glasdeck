@@ -76,6 +76,24 @@ enum SelfTest {
                 front?.activate()
                 exit(failed ? 1 : 0)
             }
+            // Picture of a web widget from any folder, in several sizes.
+            if let i = CommandLine.arguments.firstIndex(of: "--widget"), i + 1 < CommandLine.arguments.count {
+                do {
+                    var options = Widget.Options()
+                    options.webWidget = try model.web.install(URL(filePath: CommandLine.arguments[i + 1]))
+                    guard let manifest = model.web[options.webWidget]?.manifest else { throw WebWidgetError.noManifest }
+                    let wasAllowed = model.web.isAllowed(manifest)
+                    model.web.allow(manifest)
+                    model.edit { profile in
+                        profile.pages[0].widgets = [(0, 0, 25, 9), (26, 0, 14, 12), (41, 0, 9, 7), (51, 0, 9, 16), (0, 10, 25, 4), (41, 8, 9, 4)].map { x, y, w, h in Widget(.web, Placement(x: x, y: y, w: w, h: h), options: options) }
+                    }
+                    await wait(15)
+                    print("shot widget")
+                    await wait(2)
+                    if !wasAllowed { model.web.allow(manifest, false) }
+                } catch { check("web widget: \(error)", false) }
+                exit(failed ? 1 : 0)
+            }
             // Pictures of small widgets with live weather in three themes.
             if CommandLine.arguments.contains("--looks") {
                 var options = Widget.Options()
@@ -192,6 +210,13 @@ enum SelfTest {
             let pointer = NSEvent.mouseLocation, frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
 
             check("starts on page 1", model.page == 0)
+            let svg = URL.temporaryDirectory.appending(path: "glasdeck-selftest.svg")
+            defer { try? FileManager.default.removeItem(at: svg) }
+            try? Data(#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 20"><rect width="10" height="10" fill="red"/></svg>"#.utf8).write(to: svg)
+            let picture = ImageFile.scaled(svg, to: 256, as: .png).flatMap { NSBitmapImageRep(data: $0) }
+            check("an SVG becomes an image", picture?.pixelsWide == 128 && picture?.pixelsHigh == 256 && picture?.colorAt(x: 64, y: 64)?.redComponent ?? 0 > 0.9 && picture?.colorAt(x: 64, y: 192)?.alphaComponent == 0)
+            try? Data("<svg".utf8).write(to: svg)
+            check("a damaged SVG is refused", ImageFile.scaled(svg, to: 256, as: .png) == nil)
             await tap(center("dot1"))
             check("tap on dot 2 opens page 2", model.page == 1)
             await swipe(from: middle, by: -600)
@@ -528,6 +553,26 @@ enum SelfTest {
             check("the widget is still on its page: \(place)", place.prefix { $0 != "#" } == "glasdeck-widget://test.hostile/index.html")
             await settle(0.5)
             check("without the permission it is gone", view() == nil)
+
+            // The example in the project, with servers that answer in every way.
+            let source = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../Web-Widgets/service-status").standardizedFileURL
+            let status = URL.temporaryDirectory.appending(path: "glasdeck-status-\(UUID())", directoryHint: .isDirectory)
+            try FileManager.default.copyItem(at: source, to: status)
+            defer { try? FileManager.default.removeItem(at: status) }
+            let services = [("ok", "\(server)/values"), ("login", "\(server)/status/401"), ("moved", "\(server)/redirect"), ("vpn", "\(server)/status/403"), ("gone", "\(server)/status/404"), ("broken", "\(server)/status/502"), ("dead", "http://127.0.0.1:1"), ("other", "http://localhost")]
+            let list = services.map { #"{"name": "\#($0.0)", "url": "\#($0.1)"}"# }.joined(separator: ",")
+            try Data(#"{"id": "test.status", "name": "Status", "services": [\#(list)], "permissions": {"hosts": ["127.0.0.1"]}, "settings": [{"key": "seconds", "type": "number", "label": "s", "default": 60}]}"#.utf8).write(to: status.appending(path: "manifest.json"))
+            model.widget(web, \.options.webWidget, default: "").wrappedValue = try model.web.install(status)
+            guard let manifest = model.web["test.status"]?.manifest else { check("status widget installed", false); return }
+            model.web.allow(manifest)
+            defer { model.web.allow(manifest, false) }
+            await settle(3)
+            let states = "[...document.querySelectorAll('#list > div')].map((e) => e.innerText.split(' ')[0] + ':' + e.className.split(' ')[1]).sort().join()"
+            let first = await run(states)
+            check("one failure does not count yet: \(first)", !first.contains("down") && first.contains("ok:up"))
+            await settle(5)
+            let second = await run(states)
+            check("the status widget tells the states apart: \(second)", second == "broken:down,dead:down,gone:down,login:up,moved:up,ok:up,other:unknown,vpn:unknown")
         } catch { check("web widget: \(error)", false) }
     }
 
