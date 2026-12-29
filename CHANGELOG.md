@@ -4,7 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
-First version, not released yet.
+## [0.1.0] - 2026-12-29
+
+First release.
 
 - Dashboard with pages, navigation bar and Liquid Glass on a second touch display
 - Touch input for the Corsair Xeneon Edge and the 12.3" bar, with touch test and calibration

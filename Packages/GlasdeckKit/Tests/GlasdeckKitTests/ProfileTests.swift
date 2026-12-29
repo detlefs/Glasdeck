@@ -3,7 +3,7 @@ import Testing
 @testable import GlasdeckKit
 
 struct ProfileTests {
-    /// Sample of the first released format. Never change it: later versions have to read it as is.
+    /// Sample of a format from before the first release. Never change it: later versions have to read it as is.
     static let version3 = Data("""
     {"format": "glasdeck.profile", "version": 3, "cellMM": 18,
      "navigation": {"size": "large", "rotation": 30, "items": [{"gauge": "network", "side": "right"}]},

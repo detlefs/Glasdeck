@@ -4,7 +4,7 @@ Turn a touch monitor next to your Mac into a dashboard: live widgets and Stream 
 
 ![System page on a Corsair Xeneon Edge](docs/images/dashboard-system.png)
 
-> **Status:** early development (0.1.0). There is no release yet, so you have to [build it yourself](#install).
+> **Status:** early development. The first version, 0.1.0, is under [releases](https://github.com/detlefs/Glasdeck/releases); see [install](#install).
 
 ## Features
 
@@ -35,6 +35,13 @@ Turn a touch monitor next to your Mac into a dashboard: live widgets and Stream 
 Both use the touch controller `27C0:0859`. If both are connected by USB at the same time, assign the touch panel under **Display › Touch**; this is built, but not yet tested with two panels. Glasdeck tries to read any other touch screen as well, but that is untested; [reports](CONTRIBUTING.md) are welcome.
 
 ## Install
+
+1. Download `Glasdeck-<version>.zip` from the [latest release](https://github.com/detlefs/Glasdeck/releases/latest), open it and move Glasdeck to the Applications folder.
+2. Open Glasdeck. The app is not notarized by Apple, so macOS blocks it the first time. Allow it under **System Settings › Privacy & Security** with **Open Anyway**.
+
+After every update macOS asks for the permissions again.
+
+### Build it yourself
 
 You need Xcode 26 or later.
 
