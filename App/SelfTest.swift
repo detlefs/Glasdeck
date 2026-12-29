@@ -373,6 +373,31 @@ enum SelfTest {
         await drag("edit-\(batteries)", by: CGSize(width: cell.width * 20, height: 0))
         let a = place(clock)!, b = place(batteries)!
         check("widgets never overlap", !a.overlaps(b))
+
+        // A page chosen in the sidebar while a widget is selected.
+        func click(_ name: String) async {
+            guard let frame = frames[name] else { check("found \(name)", false); return }
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: frame.midX, y: window.frame.height - frame.midY), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(event, atStart: false) }
+                try? await Task.sleep(for: .milliseconds(80))
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        let edited = model.page
+        var stale = 0
+        for i in 0..<6 {
+            let target = i % 2
+            guard let widget = model.profile.pages[model.page].widgets.first?.id, let next = model.profile.pages[target].widgets.first?.id else { check("pages have widgets", false); break }
+            if frames["edit-\(widget)"] != nil { await click("edit-\(widget)") }
+            frames["edit-\(next)"] = nil
+            await click("page-\(model.profile.pages[target].id)")
+            if model.page != target || frames["edit-\(next)"] == nil { stale += 1 }
+        }
+        check("the preview follows the sidebar while a widget is selected, \(stale) of 6 stale", stale == 0)
+        model.go(to: edited)
+        try? await Task.sleep(for: .seconds(1))
+        // The next check types into the title of a widget.
+        await click("edit-\(clock)")
     }
 
     /// Needs the mock server of the self-test script.

@@ -143,6 +143,7 @@ private struct Sidebar: View {
                             .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(index == model.page ? Color.accentColor : .secondary.opacity(0.4), lineWidth: index == model.page ? 2 : 1) }
                     }
                     .labelStyle(PageLabelStyle())
+                    .probe("page-\(page.id)")
                     .tag(Item.page(page.id))
                     .contextMenu {
                         Button("Duplicate") { model.duplicatePage(index) }
@@ -160,8 +161,12 @@ private struct Sidebar: View {
         case let .section(new): section = new
         case let .page(id):
             if ![.widgets, .style, .navigation].contains(section) { section = .widgets }
-            selection = nil
-            if let index = model.profile.pages.firstIndex(where: { $0.id == id }) { withAnimation(.snappy(duration: 0.35)) { model.go(to: index) } }
+            guard let index = model.profile.pages.firstIndex(where: { $0.id == id }) else { return }
+            // In one step: while the list also takes the focus, the preview sometimes missed the second of two.
+            withAnimation(.snappy(duration: 0.35)) {
+                selection = nil
+                model.go(to: index)
+            }
         case nil: break
         }
     }
