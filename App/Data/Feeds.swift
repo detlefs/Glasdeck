@@ -106,7 +106,16 @@ final class WeatherFeed {
         for city in cities {
             if states[city] == nil { states[city] = .loading }
             do {
-                states[city] = .ready(try await OpenMeteo().forecast(for: city))
+                var forecast = try await OpenMeteo().forecast(for: city)
+                if case let .ready(old) = states[city] { forecast.airQuality = old.airQuality }
+                states[city] = .ready(forecast)
+                // Only an extra: without it the forecast stays complete.
+                do { forecast.airQuality = try await OpenMeteo().airQuality(for: city) } catch {
+                    guard !Task.isCancelled else { return false }
+                    forecast.airQuality = nil
+                    log.error("air quality failed: \(error.localizedDescription, privacy: .public)")
+                }
+                if states[city] != nil { states[city] = .ready(forecast) }
             } catch {
                 guard !Task.isCancelled else { return false }
                 complete = false

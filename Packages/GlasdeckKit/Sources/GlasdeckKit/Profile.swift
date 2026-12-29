@@ -214,6 +214,8 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         public var showsBars = false
         /// Weather
         public var city: City?
+        /// Own name of the place; empty shows `City.shortName`.
+        public var cityName = ""
         /// Note
         public var text = ""
         /// Calendar and reminders: names of the lists to show; empty shows all.
@@ -236,6 +238,8 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
 }
 
 public struct City: Codable, Equatable, Sendable, Hashable {
+    /// Without region and country.
+    public var shortName: String { String(name.prefix { $0 != "," }) }
     public var name: String
     public var latitude: Double
     public var longitude: Double
@@ -422,6 +426,7 @@ extension Widget.Options {
         try c.read(.warning, into: &warning)
         try c.read(.showsBars, into: &showsBars)
         try c.read(.city, into: &city)
+        try c.read(.cityName, into: &cityName)
         try c.read(.text, into: &text)
         try c.read(.lists, into: &lists)
         try c.read(.connection, into: &connection)

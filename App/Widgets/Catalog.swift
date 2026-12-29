@@ -47,7 +47,7 @@ extension Widget.Kind {
         case .processes: "Top consumers"
         case .batteries: "Mac and Bluetooth devices"
         case .clock: "Time and date"
-        case .weather: "Next 24 hours"
+        case .weather: "Now, times of day, rain and air quality"
         case .calendar: "Next events"
         case .reminders: "Open tasks"
         case .media: "Title and controls"

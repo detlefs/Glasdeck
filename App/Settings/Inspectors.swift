@@ -78,7 +78,7 @@ struct WidgetInspector: View {
                 if widget.look == .orbit { Toggle("Show time as text", isOn: bind(\.options.showsDigital, true)) }
             }
         case .weather:
-            Section("Options") { CityPicker(city: bind(\.options.city, nil)) }
+            Section("Options") { CityPicker(options: bind(\.options, Widget.Options())) }
         case .note:
             Section("Text") { TextEditor(text: bind(\.options.text, "")).font(.body).frame(minHeight: 90) }
         case .disk:
@@ -268,27 +268,30 @@ extension HexColor {
 }
 
 private struct CityPicker: View {
-    @Binding var city: City?
+    @Binding var options: Widget.Options
     @State private var name = ""
     @State private var results: [City]?
     @State private var failed = false
 
     var body: some View {
-        LabeledContent("Place") { Text(verbatim: city?.name ?? "–") }
+        LabeledContent("Place") { Text(verbatim: options.city?.name ?? "–") }
+        if let city = options.city { TextField("Shown name", text: $options.cityName, prompt: Text(verbatim: city.shortName)) }
         TextField("Search place", text: $name).onSubmit(search)
         if failed { Text("The search failed. Check the connection.").foregroundStyle(.orange) }
         if let results {
             if results.isEmpty { Text("Nothing found.").foregroundStyle(.secondary) }
             ForEach(results, id: \.self) { found in
                 Button {
-                    city = found
+                    var new = options
+                    (new.city, new.cityName) = (found, "")
+                    options = new
                     self.results = nil
                     name = ""
                 } label: { Text(verbatim: found.name) }
             }
         }
         // The license of the data asks for this line.
-        Text("Weather data by [Open-Meteo.com](https://open-meteo.com/). Only the approximate place is sent.").font(.callout).foregroundStyle(.secondary)
+        Text("Weather data by [Open-Meteo.com](https://open-meteo.com/), air quality by [CAMS](https://atmosphere.copernicus.eu/). Only the approximate place is sent.").font(.callout).foregroundStyle(.secondary)
     }
 
     private func search() {

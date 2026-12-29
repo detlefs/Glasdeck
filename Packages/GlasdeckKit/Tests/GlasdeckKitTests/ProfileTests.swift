@@ -18,10 +18,12 @@ struct ProfileTests {
         var widget = Widget(.homeAssistant, Placement(x: 0, y: 0, w: 5, h: 5))
         widget.options.entities = ["sensor.a", "sensor.b"]
         widget.options.names = ["sensor.a": String(repeating: "x", count: 99), "sensor.b": "", "sensor.gone": "old"]
+        widget.options.cityName = String(repeating: "y", count: 99)
         var page = Page(name: "p")
         page.widgets = [widget]
         let read = try ProfileFile.decode(ProfileFile.encode(Profile(pages: [page])))
         #expect(read.pages[0].widgets[0].options.names == ["sensor.a": String(repeating: "x", count: 60)])
+        #expect(read.pages[0].widgets[0].options.cityName.count == 60 && City(name: "Hamburg, Hamburg, DE", latitude: 0, longitude: 0).shortName == "Hamburg")
     }
 
     @Test func night() throws {

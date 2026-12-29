@@ -307,6 +307,7 @@ struct KeyValues: View {
 struct Meters: View {
     let items: [(label: String, share: Double, value: String, color: Color?)]
     var labelWidth = 4.0
+    var valueWidth = 2.7
     @Environment(\.metrics) private var m
     @Environment(\.style) private var style
 
@@ -316,7 +317,7 @@ struct Meters: View {
                 HStack(spacing: m.text * 0.7) {
                     Text(verbatim: item.label).foregroundStyle(style.muted).frame(width: m.text * labelWidth, alignment: .leading)
                     Cells(value: item.share, count: 20, color: item.color)
-                    Text(verbatim: item.value).fontWeight(.semibold).frame(width: m.text * 2.7, alignment: .trailing)
+                    Text(verbatim: item.value).fontWeight(.semibold).frame(width: m.text * valueWidth, alignment: .trailing)
                 }
                 .frame(maxHeight: .infinity)
             }
@@ -353,6 +354,8 @@ struct Blocks: View {
     let columns: Int
     var maximum = 1.0
     var color: Color?
+    /// Blocks that are lit even at 0.
+    var least = 1
     @Environment(\.style) private var style
 
     var body: some View {
@@ -362,7 +365,7 @@ struct Blocks: View {
             var on = Path(), off = Path()
             for column in 0..<columns {
                 let value = column >= offset ? shown[shown.startIndex + column - offset] : 0
-                let level = column >= offset ? max(Int((min(max(value / max(maximum, .leastNonzeroMagnitude), 0), 1) * Double(rows)).rounded(.up)), 1) : 0
+                let level = column >= offset ? max(Int((min(max(value / max(maximum, .leastNonzeroMagnitude), 0), 1) * Double(rows)).rounded(.up)), least) : 0
                 for row in 0..<rows {
                     let block = CGRect(x: Double(column) * w, y: size.height - Double(row + 1) * h, width: w * 0.8, height: h * 0.8)
                     if row < level { on.addRect(block) } else { off.addRect(block) }

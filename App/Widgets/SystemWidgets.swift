@@ -399,7 +399,7 @@ struct TemperatureWidget: View {
                     c.arc(radius: 84, width: 14, from: -0.375, length: 0.75, color: style.track, round: true)
                     c.arc(radius: 84, width: 14, from: -0.375, length: 0.75 * max(share(main.value), 0.02), color: color(main.value), round: true)
                     c.ray(-0.375 + 0.75 * share(limit), from: 70, to: 98, width: 3, color: style.ink)
-                    c.center(main.value.text(), unit: "°", note: main.name, size: 44, style: style)
+                    c.center(main.value.text() + "°", note: main.name, size: 44, style: style)
                 }
             } side: {
                 Stats(items: found.dropFirst().prefix(2).map { ($0.value.text() + "°", $0.name) } + (found.count < 3 ? [(limit.text() + "°", String(localized: "Warning"))] : []))

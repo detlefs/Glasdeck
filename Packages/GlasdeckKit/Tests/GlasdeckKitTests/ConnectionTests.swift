@@ -113,7 +113,8 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         """)])
         let readings = try await client(.proxmox, "https://pve.lan:8006", secret: "root@pam!deck=uuid").read()
         #expect(readings.map(\.value) == ["12 %", "50 %", "offline", "1/2", "1/1"])
-        #expect(MockServer.requests[0].value(forHTTPHeaderField: "Authorization") == "PVEAPIToken=root@pam!deck=uuid")
+        // A late request of the test before may come first.
+        #expect(MockServer.requests.first { $0.url?.host() == "pve.lan" }?.value(forHTTPHeaderField: "Authorization") == "PVEAPIToken=root@pam!deck=uuid")
     }
 
     @Test func github() async throws {
@@ -181,5 +182,22 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
     @Test func weather() async throws {
         let forecast = try OpenMeteo.parse(Data(#"{"current":{"time":1,"temperature_2m":3.4,"weather_code":61,"wind_speed_10m":12,"is_day":0},"hourly":{"time":[0,3600],"temperature_2m":[3.4,null],"precipitation_probability":[50,null]}}"#.utf8))
         #expect(forecast.hours == [.init(time: Date(timeIntervalSince1970: 0), temperature: 3.4, rain: 0.5)] && !forecast.isDay)
+        // Everything beyond the current values and the hours may be missing.
+        #expect(forecast.days.isEmpty && forecast.day(at: .now) == nil && forecast.feelsLike == nil && forecast.humidity == nil)
+        #expect(try OpenMeteo.parseAirQuality(Data(#"{"current":{"european_aqi":24}}"#.utf8)) == 24)
+        #expect(try OpenMeteo.parseAirQuality(Data(#"{"current":{"european_aqi":null}}"#.utf8)) == nil)
+    }
+
+    @Test func timesOfDay() throws {
+        // Two days from midnight in Tokyo on, 1970-01-02 there.
+        let midnight = 54000.0, times = (0..<48).map { midnight + Double($0) * 3600 }
+        let forecast = try OpenMeteo.parse(JSONSerialization.data(withJSONObject: [
+            "timezone": "Asia/Tokyo", "current": ["temperature_2m": 5, "weather_code": 0, "wind_speed_10m": 1, "is_day": 1],
+            "hourly": ["time": times, "temperature_2m": times.map { _ in 5 }],
+            "daily": ["time": [midnight, midnight + 86400], "temperature_2m_min": [1, 2], "temperature_2m_max": [8, 9], "uv_index_max": [NSNull(), 3]],
+        ] as [String: Any]))
+        func at(_ hour: Double) -> Date { Date(timeIntervalSince1970: midnight + hour * 3600) }
+        #expect(forecast.timesOfDay(after: at(16.5)).map { ($0.time.timeIntervalSince1970 - midnight) / 3600 } == [17, 19, 21, 33, 35, 37, 39, 41, 43, 45])
+        #expect(forecast.hours[0].rain == nil && forecast.day(at: at(23))?.high == 8 && forecast.day(at: at(25))?.uv == 3 && forecast.day(at: at(50)) == nil)
     }
 }

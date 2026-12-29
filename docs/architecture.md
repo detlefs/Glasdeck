@@ -153,7 +153,7 @@ A folder in `~/Library/Application Support/Glasdeck/widgets` with `manifest.json
 - Built-in providers (Swift): CPU and memory from the Mach host statistics, memory pressure from `kern.memorystatus_level` and `kern.memorystatus_vm_pressure_level` (the values of the `memory_pressure` tool), network from the interface counters, disks from `URLResourceValues`, processes from `ps` (`libproc` hides processes of other users), GPU load from the IOKit registry (undocumented keys), temperatures as described in 2.1.
 - Batteries: the Mac and a UPS come from the public `IOPSCopyPowerSourcesInfo`, connected Bluetooth devices from its private sibling `IOPSCopyPowerSourcesByType` (used by `pmset -g accps`), looked up at run time. No Bluetooth permission is needed; devices that do not report a level to macOS are missing.
 - Personal data: EventKit (Calendar, Reminders) and PhotoKit (Photos), each after the system's permission prompt.
-- Weather: [Open-Meteo](https://open-meteo.com/), no key, free for non-commercial use (data CC BY 4.0, named in the settings). Only the place rounded to two decimals is sent.
+- Weather: [Open-Meteo](https://open-meteo.com/), no key, free for non-commercial use (data CC BY 4.0, named in the settings); air quality (European index, data from CAMS) from its second service, optional. Only the place rounded to two decimals is sent.
 - Third-party systems (Home Assistant, Proxmox, GitHub, …) are Swift providers that use a connection, see 3.7. External provider programs are left out of version 1.
 
 ### 3.5 Action Engine (Stream Deck style)

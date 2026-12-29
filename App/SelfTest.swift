@@ -97,7 +97,8 @@ enum SelfTest {
             // Pictures of small widgets with live weather in three themes.
             if CommandLine.arguments.contains("--looks") {
                 var options = Widget.Options()
-                options.city = City(name: "Berlin", latitude: 52.52, longitude: 13.41)
+                options.city = City(name: "Berlin, State of Berlin, DE", latitude: 52.52, longitude: 13.41)
+                options.cityName = "Zuhause"
                 var profile = model.profile
                 profile.cellMM = 20
                 profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in
@@ -114,6 +115,18 @@ enum SelfTest {
                     }
                     await wait(1)
                     print("shot", i)
+                    await wait(1)
+                }
+                // Weather in every look from the smallest size up.
+                for (i, look) in Widget.Look.allCases.enumerated() {
+                    model.edit { profile in
+                        profile.pages[0].widgets = [(0, 0, 15, 11), (0, 11, 15, 5), (15, 0, 8, 4), (15, 4, 8, 11), (23, 0, 20, 16), (43, 0, 21, 10), (43, 10, 20, 6)].map { x, y, w, h in
+                            Widget(.weather, Placement(x: x, y: y, w: w, h: h), look: look, options: options)
+                        }
+                        profile.pages[0].widgets[6] = Widget(.temperature, Placement(x: 43, y: 10, w: 8, h: 6), look: look)
+                    }
+                    await wait(1)
+                    print("shot weather", i)
                     await wait(1)
                 }
                 profile.pages[0].widgets = Widget.Look.allCases.enumerated().flatMap { i, look in

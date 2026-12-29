@@ -60,7 +60,7 @@ Every widget has a title that you can change or hide, an accent color and a surf
 | Temperature | chip, GPU, SSD, battery | macOS has no official source for these values; sensors that are missing are left out |
 | Batteries | Mac and connected Bluetooth devices, as percent or bar | only devices that report their level to macOS. Low levels are red. The Mac comes first, then the lowest levels |
 | Clock | time, date, seconds | |
-| Weather | now and the next 24 hours | from Open-Meteo |
+| Weather | now, lowest and highest temperature of the day, forecast for 9, 11, 13 … 21 o'clock with the chance of rain, air quality, wind, humidity, UV index | from Open-Meteo; the name of the place can be changed; the smallest size shows only the temperature, larger ones add values as they fit; times are those of the place, the chance of rain is the highest of the next 24 hours |
 | Calendar, Reminders | next events, open tasks | tap the circle of a reminder to complete it |
 | Music | what plays in Music or Spotify | other players are not possible, macOS does not allow it |
 | Note | your text | |

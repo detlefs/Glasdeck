@@ -361,6 +361,16 @@
         }
       }
     },
+    "Air quality" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luftqualität"
+          }
+        }
+      }
+    },
     "All" : {
       "localizations" : {
         "de" : {
@@ -1408,6 +1418,46 @@
         }
       }
     },
+    "Extremely poor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extrem schlecht"
+          }
+        }
+      }
+    },
+    "Fair" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordentlich"
+          }
+        }
+      }
+    },
+    "Feels like" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefühlt"
+          }
+        }
+      }
+    },
+    "Feels like %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefühlt %@"
+          }
+        }
+      }
+    },
     "Fingers" : {
       "localizations" : {
         "de" : {
@@ -1572,6 +1622,16 @@
         }
       }
     },
+    "Good" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut"
+          }
+        }
+      }
+    },
     "GPU temperature" : {
       "localizations" : {
         "de" : {
@@ -1705,6 +1765,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tastenkürzel"
+          }
+        }
+      }
+    },
+    "Humidity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luftfeuchte"
           }
         }
       }
@@ -2079,6 +2149,16 @@
         }
       }
     },
+    "Moderate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mäßig"
+          }
+        }
+      }
+    },
     "Morning" : {
       "localizations" : {
         "de" : {
@@ -2296,16 +2376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nie"
-          }
-        }
-      }
-    },
-    "Next 24 hours" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nächste 24 Stunden"
           }
         }
       }
@@ -2616,6 +2686,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jetzt"
+          }
+        }
+      }
+    },
+    "Now, times of day, rain and air quality" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell, Tageszeiten, Regen und Luftqualität"
           }
         }
       }
@@ -2996,6 +3076,16 @@
         }
       }
     },
+    "Poor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlecht"
+          }
+        }
+      }
+    },
     "Position and size" : {
       "localizations" : {
         "de" : {
@@ -3203,6 +3293,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regen (innen)"
+          }
+        }
+      }
+    },
+    "Rain, 24 h" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regen, 24 h"
           }
         }
       }
@@ -3643,6 +3743,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touch-Test auf dem Display zeigen"
+          }
+        }
+      }
+    },
+    "Shown name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angezeigter Name"
           }
         }
       }
@@ -4727,6 +4837,16 @@
         }
       }
     },
+    "UV index" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UV-Index"
+          }
+        }
+      }
+    },
     "Value" : {
       "localizations" : {
         "de" : {
@@ -4763,6 +4883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version %@ ist verfügbar"
+          }
+        }
+      }
+    },
+    "Very poor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sehr schlecht"
           }
         }
       }
@@ -4847,12 +4977,12 @@
         }
       }
     },
-    "Weather data by [Open-Meteo.com](https://open-meteo.com/). Only the approximate place is sent." : {
+    "Weather data by [Open-Meteo.com](https://open-meteo.com/), air quality by [CAMS](https://atmosphere.copernicus.eu/). Only the approximate place is sent." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wetterdaten von [Open-Meteo.com](https://open-meteo.com/). Übertragen wird nur der ungefähre Ort."
+            "value" : "Wetterdaten von [Open-Meteo.com](https://open-meteo.com/), Luftqualität von [CAMS](https://atmosphere.copernicus.eu/). Übertragen wird nur der ungefähre Ort."
           }
         }
       }

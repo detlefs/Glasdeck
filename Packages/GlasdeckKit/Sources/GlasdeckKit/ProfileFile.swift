@@ -110,6 +110,7 @@ public enum ProfileFile {
                 widget.place = Placement(x: clamp(widget.place.x, 0...999), y: clamp(widget.place.y, 0...999), w: clamp(widget.place.w, 1...999), h: clamp(widget.place.h, 1...999))
                 widget.options.warning = clamp(widget.options.warning, 30...120)
                 widget.options.text = String(widget.options.text.prefix(4000))
+                widget.options.cityName = String(widget.options.cityName.prefix(60))
                 widget.options.entities = Array(widget.options.entities.prefix(50))
                 let chosen = Set(widget.options.entities)
                 widget.options.names = widget.options.names.filter { chosen.contains($0.key) && !$0.value.isEmpty }.mapValues { String($0.prefix(60)) }

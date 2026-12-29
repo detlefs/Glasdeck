@@ -8,6 +8,7 @@ Glasdeck has no account, no telemetry, no advertising and no server of its own. 
 |---|---|---|
 | `api.github.com` | once a day, for the version check | a normal request without personal data. Can be turned off under Display › General |
 | `api.open-meteo.com` | while a weather widget is in use, every 15 minutes | the place, rounded to two decimals (about one kilometre) |
+| `air-quality-api.open-meteo.com` | together with the weather | the same rounded place |
 | `geocoding-api.open-meteo.com` | when you search for a place | the text you search for and your language |
 | Your Home Assistant, your Proxmox, `api.github.com`, `api.anthropic.com` | only if you set up the connection and use its widget or key | your token and the request |
 | Any address you choose | when you press a key with an HTTP request | what you have entered |
