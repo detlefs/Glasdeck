@@ -130,8 +130,8 @@ enum SelfTest {
                     await wait(1)
                 }
                 model.edit { profile in
-                    let kinds: [Widget.Kind] = [.clock, .cpu, .gpu, .memory, .temperature, .processes, .claudeLimits, .disk, .network]
-                    profile.pages[0].widgets = kinds.enumerated().map { i, kind in Widget(kind, Placement(x: i == 8 ? 0 : i * 8, y: i == 0 ? 0 : i == 8 ? 8 : 0, w: 8, h: i % 8 == 0 ? 8 : 16), look: .console) }
+                    let kinds: [Widget.Kind] = [.clock, .cpu, .gpu, .memory, .temperature, .processes, .cpu, .disk, .network]
+                    profile.pages[0].widgets = kinds.enumerated().map { i, kind in Widget(kind, Placement(x: i == 8 ? 0 : i * 8, y: i == 0 ? 0 : i == 8 ? 8 : 0, w: 8, h: i % 8 == 0 ? 8 : i == 6 ? 14 : 16), look: .console) }
                 }
                 await wait(2)
                 print("shot weather console")

@@ -33,10 +33,25 @@ struct CPUWidget: View {
             Stats(items: [("\(peak.percent) %", String(localized: "Peak"))] + (busiest.map { [("#\($0.offset + 1) · \(($0.element.last ?? 0).percent) %", String(localized: "Busiest core"))] } ?? []))
         } console: {
             ConsoleFigure(value: load.percent, unit: String(localized: "% load"))
-            Text(verbatim: String(localized: "Peak \(peak.percent) %") + " · " + String(localized: "\(cores.count) cores")).foregroundStyle(style.muted)
-            if m.mid { Blocks(values: feed.cpu, rows: 7, columns: 32).frame(height: m.unit * 0.72) } else { Cells(value: load) }
+            Text(verbatim: String(localized: "Peak \(peak.percent) %") + " · " + String(localized: "\(cores.count) cores")).foregroundStyle(style.muted).minimumScaleFactor(0.7)
+            let history = Blocks(values: feed.cpu, rows: 7, columns: 32)
             if m.tall {
-                Meters(items: cores.enumerated().map { (($0.offset + 1).formatted(.number.precision(.integerLength(2))), $0.element.last ?? 0, ($0.element.last ?? 0).percent, nil) }, labelWidth: 1.6)
+                let items = cores.enumerated().map { (label: ($0.offset + 1).formatted(.number.precision(.integerLength(2))), share: $0.element.last ?? 0, value: ($0.element.last ?? 0).percent, color: Color?.none) }
+                let half = (items.count + 1) / 2
+                // Many cores need the space of the history, or two columns.
+                ViewThatFits(in: .vertical) {
+                    ForEach([0.72, 0.36], id: \.self) { height in
+                        VStack(spacing: m.unit * 0.075) { history.frame(height: m.unit * height); Meters(items: items, labelWidth: 1.6) }
+                    }
+                    VStack(spacing: m.unit * 0.075) {
+                        history.frame(height: m.unit * 0.72)
+                        HStack(spacing: m.text) { Meters(items: Array(items.prefix(half)), labelWidth: 1.6, valueWidth: 2); Meters(items: Array(items.dropFirst(half)), labelWidth: 1.6, valueWidth: 2) }
+                    }
+                }
+            } else if m.mid {
+                history.frame(height: m.unit * 0.72)
+            } else {
+                Cells(value: load)
             }
         }
     }
