@@ -25,7 +25,7 @@
     en: { checking: "Checking …", all: (n) => `All ${n} running`, down: (n, all) => `${n} of ${all} down`, unknown: (n) => `${n} unknown`, offline: "No service answers", none: "Add services to manifest.json", noAnswer: "no answer", denied: "no access", unlisted: "not in hosts" },
     de: { checking: "Prüfe …", all: (n) => `Alle ${n} laufen`, down: (n, all) => `${n} von ${all} gestört`, unknown: (n) => `${n} unklar`, offline: "Kein Dienst antwortet", none: "Dienste in manifest.json eintragen", noAnswer: "keine Antwort", denied: "kein Zugriff", unlisted: "fehlt in hosts" },
   };
-  let services = null, settings = null, timer, busy = false, text = texts.en;
+  let services = null, links = false, settings = null, timer, busy = false, text = texts.en;
 
   // 401 comes from a login in front of a running service. 403 says nothing about the service, for example without the VPN.
   async function check(service) {
@@ -78,6 +78,10 @@
     $("list").replaceChildren(...sorted.map((service) => {
       const element = document.createElement("div");
       element.append(Object.assign(document.createElement("i"), { className: "dot" }), document.createElement("span"));
+      if (links) {
+        element.setAttribute("role", "link");
+        element.onclick = () => glasdeck.open(service.page).catch(console.error);
+      }
       row(element, offline ? "unknown" : service.state ?? "", service.name + (service.note && !offline ? ` · ${service.note}` : ""));
       return element;
     }));
@@ -95,9 +99,10 @@
     text = glasdeck.locale.startsWith("de") ? texts.de : texts.en;
     $("title").textContent = settings.title;
     if (!services) {
-      const listed = (await (await fetch("manifest.json")).json()).services ?? [];
+      const manifest = await (await fetch("manifest.json")).json();
       if (services) return;
-      services = listed.map(({ name, url }) => ({ name: name ?? url, url }));
+      links = manifest.permissions?.links === true;
+      services = (manifest.services ?? []).map(({ name, url, page }) => ({ name: name ?? url, url, page: page ?? url }));
       draw();
     }
     checkAll();

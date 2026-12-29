@@ -57,6 +57,20 @@ private final class MockServer: URLProtocol, @unchecked Sendable {
         await #expect(throws: ConnectionError.unexpectedAnswer) { try await ha.call("light/../../x", entity: "light.desk") }
     }
 
+    @Test func homeAssistantServices() {
+        #expect(ConnectionClient.service("", from: "", to: "light.desk") == "homeassistant.toggle")
+        #expect(ConnectionClient.service("homeassistant.toggle", from: "light.desk", to: "script.night") == "script.turn_on")
+        #expect(ConnectionClient.service("homeassistant.turn_off", from: "light.desk", to: "switch.fan") == "homeassistant.turn_off")
+        // Typed by the user, or the entity was only removed.
+        #expect(ConnectionClient.service("light.turn_on", from: "light.desk", to: "light.floor") == "light.turn_on")
+        #expect(ConnectionClient.service("script.turn_on", from: "script.night", to: "") == "script.turn_on")
+        #expect(ConnectionClient.services(for: "lock.door").first == "lock.lock")
+        #expect(ConnectionClient.isStartable("scene.movie") && !ConnectionClient.isStartable("light.desk"))
+        for entity in ["light.a", "script.a", "scene.a", "button.a", "cover.a", "lock.a", "media_player.a", "vacuum.a", "automation.a"] {
+            #expect(ConnectionClient.services(for: entity).allSatisfy(ConnectionClient.isEntity))
+        }
+    }
+
     @Test func homeAssistantPartialFailure() async throws {
         MockServer.reset(["/api/states/light.desk": (200, #"{"entity_id":"light.desk","state":"on"}"#), "/api/states/sensor.bad": (500, "")])
         let ha = client(.homeAssistant, "http://ha.local:8123")

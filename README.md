@@ -32,7 +32,7 @@ Turn a touch monitor next to your Mac into a dashboard: live widgets and Stream 
 | Corsair Xeneon Edge 14.5" | 2560 × 720 | tested, one finger |
 | Prechen 12.3FHD | 1920 × 720 | tested, one finger |
 
-Both use the touch controller `27C0:0859`. They cannot be told apart yet if both are connected by USB at the same time. Glasdeck tries to read any other touch screen as well, but that is untested; [reports](CONTRIBUTING.md) are welcome.
+Both use the touch controller `27C0:0859`. If both are connected by USB at the same time, assign the touch panel under **Display › Touch**; this is built, but not yet tested with two panels. Glasdeck tries to read any other touch screen as well, but that is untested; [reports](CONTRIBUTING.md) are welcome.
 
 ## Install
 

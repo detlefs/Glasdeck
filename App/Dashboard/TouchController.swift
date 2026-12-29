@@ -13,6 +13,12 @@ final class TouchController {
     private(set) var contacts: [(id: Int, point: CGPoint)] = []
     private(set) var mostContacts = 0
     private(set) var calibration = Calibration()
+    /// USB locations of the panels that could belong to the display.
+    private(set) var panels: Set<Int> = []
+    /// Panel the user has assigned to the display.
+    private(set) var panel: Int?
+    /// The next finger decides which panel belongs to the display.
+    private(set) var isAssigning = false
     @ObservationIgnored var onNeedsPermission: () -> Void = {}
 
     @ObservationIgnored private var device: TouchDevice?
@@ -20,6 +26,9 @@ final class TouchController {
     @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private var mapper = TouchMapper(size: .zero)
     @ObservationIgnored private var calibrationKey = ""
+    @ObservationIgnored private var panelKey = ""
+    /// Last report of the finger that has assigned the panel; it is not a tap.
+    @ObservationIgnored private var assignedAt: TimeInterval?
     @ObservationIgnored private var primary = PrimaryTouch()
     @ObservationIgnored private var timeoutTimer: Timer?
     @ObservationIgnored private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "touch")
@@ -30,6 +39,11 @@ final class TouchController {
         calibrationKey = "calibration.\(display.id)"
         calibration = UserDefaults.standard.data(forKey: calibrationKey).flatMap { try? JSONDecoder().decode(Calibration.self, from: $0) } ?? Calibration()
         mapper.calibration = calibration
+        // A stored 0 does not occur, because the controller never reports such a location.
+        panelKey = "touchPanel.\(display.id)"
+        panel = UserDefaults.standard.object(forKey: panelKey) as? Int
+        isAssigning = false
+        device?.location = panel
         guard device == nil || devicePanel != display.panel else { return }
         stop()
         let device = TouchDevice(panel: display.panel)
@@ -37,7 +51,9 @@ final class TouchController {
             self?.state = $0
             if $0 == .needsPermission { self?.onNeedsPermission() }
         }
-        device.onContacts = { [weak self] in self?.receive($0) }
+        device.location = panel
+        device.onLocations = { [weak self] in self?.panels = $0 }
+        device.onContacts = { [weak self] in self?.receive($0, from: $1) }
         device.onLost = { [weak self] in self?.lose() }
         self.device = device
         devicePanel = display.panel
@@ -51,13 +67,39 @@ final class TouchController {
         UserDefaults.standard.set(new.flatMap { try? JSONEncoder().encode($0) }, forKey: calibrationKey)
     }
 
+    /// Waits for a finger, or gives up and keeps the panel so far.
+    func assign(_ on: Bool) {
+        isAssigning = on
+        device?.location = on ? nil : panel
+    }
+
+    /// nil reads every panel.
+    func assign(to location: Int?) {
+        panel = location
+        UserDefaults.standard.set(location, forKey: panelKey)
+        assign(false)
+    }
+
     func stop() {
         device?.stop()
         device = nil
+        panels = []
+        isAssigning = false
         state = .stopped
     }
 
-    func receive(_ raw: [Contact]) {
+    /// - Parameter location: USB location of the panel.
+    func receive(_ raw: [Contact], from location: Int? = nil) {
+        if isAssigning, let location, !raw.isEmpty {
+            assign(to: location)
+            assignedAt = ProcessInfo.processInfo.systemUptime
+        }
+        if let last = assignedAt {
+            // The panel is opened again meanwhile, so the end of the touch may get lost.
+            let now = ProcessInfo.processInfo.systemUptime, isSameFinger = now - last < 1
+            assignedAt = raw.isEmpty || !isSameFinger ? nil : now
+            if isSameFinger { return }
+        }
         let new = raw.map { (id: $0.id, point: mapper.point($0)) }
         if !(new.isEmpty && contacts.isEmpty) { contacts = new }
         if new.count > mostContacts {

@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Manifest of the service status widget",
+  "allOf": [
+    {
+      "$ref": "../manifest.schema.json"
+    }
+  ],
+  "properties": {
+    "services": {
+      "description": "The host of each url has to be listed under permissions.hosts as well",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "description": "Address to check",
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "page": {
+            "description": "Page a tap opens, if it is another one",
+            "type": "string",
+            "pattern": "^https?://"
+          }
+        }
+      }
+    }
+  }
+}

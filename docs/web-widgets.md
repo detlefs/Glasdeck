@@ -19,6 +19,7 @@ A widget can have up to 500 files and 20 MB. Links to files outside its folder a
 
 ```json
 {
+  "$schema": "../manifest.schema.json",
   "id": "de.example.load",
   "name": {
     "en": "Load",
@@ -56,6 +57,7 @@ A widget can have up to 500 files and 20 MB. Links to files outside its folder a
 
 | Field | Meaning |
 |---|---|
+| `$schema` | optional. Lets text editors such as VS Code complete and check the fields. Glasdeck puts `manifest.schema.json` into its folder of widgets, next to yours |
 | `id` | lower case letters, digits, dots and hyphens. Required |
 | `name` | a text, or one per language. Required |
 | `entry` | the page, `index.html` by default |

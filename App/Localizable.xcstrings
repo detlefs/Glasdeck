@@ -501,6 +501,16 @@
         }
       }
     },
+    "Assign …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuordnen …"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "localizations" : {
         "de" : {
@@ -1428,6 +1438,16 @@
         }
       }
     },
+    "Failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehler"
+          }
+        }
+      }
+    },
     "Fair" : {
       "localizations" : {
         "de" : {
@@ -2029,6 +2049,16 @@
         }
       }
     },
+    "Lock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verriegeln"
+          }
+        }
+      }
+    },
     "Look for all widgets" : {
       "localizations" : {
         "de" : {
@@ -2325,6 +2355,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Name eines SF-Symbols"
+          }
+        }
+      }
+    },
+    "Name of the service" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name des Dienstes"
           }
         }
       }
@@ -2740,6 +2780,16 @@
         }
       }
     },
+    "Only the assigned touch panel controls this dashboard." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur das zugeordnete Touch-Panel steuert dieses Dashboard."
+          }
+        }
+      }
+    },
     "Only the first %lld entries fit. Make the widget higher to see all." : {
       "localizations" : {
         "de" : {
@@ -2756,6 +2806,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deckkraft: %@ %%"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
           }
         }
       }
@@ -2846,6 +2906,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orange"
+          }
+        }
+      }
+    },
+    "Other …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderer …"
           }
         }
       }
@@ -3092,6 +3162,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position und Größe"
+          }
+        }
+      }
+    },
+    "Press" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drücken"
           }
         }
       }
@@ -3467,6 +3547,16 @@
         }
       }
     },
+    "Return to the base" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur Station"
+          }
+        }
+      }
+    },
     "Reviews for me" : {
       "localizations" : {
         "de" : {
@@ -3523,6 +3613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kurzbefehl ausführen"
+          }
+        }
+      }
+    },
+    "Running" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft"
           }
         }
       }
@@ -3633,6 +3733,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen …"
+          }
+        }
+      }
+    },
+    "Several touch panels are connected, and all of them control this dashboard. Assign the one of this display." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Touch-Panels sind angeschlossen, und alle steuern dieses Dashboard. Ordne das Panel dieses Displays zu."
           }
         }
       }
@@ -3877,12 +3987,32 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        }
+      }
+    },
     "Start at login" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bei der Anmeldung starten"
+          }
+        }
+      }
+    },
+    "Started" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestartet"
           }
         }
       }
@@ -3903,6 +4033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
           }
         }
       }
@@ -4143,6 +4283,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die App wurde nicht gefunden."
+          }
+        }
+      }
+    },
+    "The assigned touch panel is not at its USB port. Until it is back, every panel controls this dashboard." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zugeordnete Touch-Panel ist nicht an seinem USB-Anschluss. Bis es zurück ist, steuert jedes Panel dieses Dashboard."
           }
         }
       }
@@ -4617,6 +4767,16 @@
         }
       }
     },
+    "Toggle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umschalten"
+          }
+        }
+      }
+    },
     "Token" : {
       "localizations" : {
         "de" : {
@@ -4677,6 +4837,26 @@
         }
       }
     },
+    "Touch %@ now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berühre jetzt %@."
+          }
+        }
+      }
+    },
+    "Touch panel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch-Panel"
+          }
+        }
+      }
+    },
     "Touch test" : {
       "localizations" : {
         "de" : {
@@ -4693,6 +4873,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diesem Zertifikat vertrauen"
+          }
+        }
+      }
+    },
+    "Turn off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschalten"
+          }
+        }
+      }
+    },
+    "Turn on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einschalten"
           }
         }
       }
@@ -4743,6 +4943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unbekannt"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entriegeln"
           }
         }
       }
@@ -4803,6 +5013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbrauch des Abos"
+          }
+        }
+      }
+    },
+    "Use every panel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Panels verwenden"
           }
         }
       }

@@ -8,12 +8,15 @@ Shows whether your servers answer. List them in `manifest.json`, and every host 
 
 ```json
 "services": [
-  { "name": "Cloud", "url": "https://cloud.example.com" }
+  { "name": "Cloud", "url": "https://cloud.example.com/health", "page": "https://cloud.example.com" }
 ],
 "permissions": {
-  "hosts": ["cloud.example.com"]
+  "hosts": ["cloud.example.com"],
+  "links": true
 }
 ```
+
+A tap on a service opens its `page`, or its `url` if there is none. Without `links`, a tap does nothing.
 
 | Color | Answer |
 |---|---|

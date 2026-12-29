@@ -1,5 +1,6 @@
 import Foundation
 import GlasdeckKit
+import os
 
 /// The web widgets in the folder of this computer.
 @Observable @MainActor
@@ -15,10 +16,12 @@ final class WebWidgetStore {
     @ObservationIgnored private let approved = ApprovedList(key: "approvedWebWidgets")
     /// Counts the scans asked for, so that an older one cannot undo an installation.
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "web")
     @ObservationIgnored private var watcher: Task<Void, Never>?
 
     init(folder: URL) {
         self.folder = folder
+        writeSchema()
         (installed, problems) = WebWidget.scan(folder)
     }
 
@@ -63,6 +66,7 @@ final class WebWidgetStore {
         defer { if access { source.stopAccessingSecurityScopedResource() } }
         let widget = try WebWidget(folder: source)
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        writeSchema()
         let target = folder.appending(path: widget.id, directoryHint: .isDirectory)
         guard target.resolvingSymlinksInPath().path != widget.folder.path else { return widget.id }
         // Another widget in the folder of this name, put there by hand.
@@ -81,6 +85,16 @@ final class WebWidgetStore {
         }
         reload()
         return widget.id
+    }
+
+    /// Next to the widgets, so that a manifest can name it as `../manifest.schema.json` and a text editor knows the fields.
+    private func writeSchema() {
+        guard FileManager.default.fileExists(atPath: folder.path), let source = Bundle.main.url(forResource: "manifest.schema", withExtension: "json") else { return }
+        let target = folder.appending(path: "manifest.schema.json")
+        do {
+            let data = try Data(contentsOf: source)
+            if (try? Data(contentsOf: target)) != data { try data.write(to: target, options: .atomic) }
+        } catch { log.error("schema not written: \(error.localizedDescription, privacy: .public)") }
     }
 
     /// The example of the app, as a start for own widgets.

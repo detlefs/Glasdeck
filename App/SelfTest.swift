@@ -26,9 +26,17 @@ enum SelfTest {
         Task {
             guard let size = model.target?.frame.size else { print("FAIL no dashboard display"); exit(1) }
             var failed = false
+            let began = Date.now
+            // Somebody who uses the Mac takes the focus and can disturb a check. The simulated events do not count here.
+            func idle() -> Double { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!) }
             @MainActor func check(_ name: String, _ ok: Bool) {
                 print(ok ? "ok  " : "FAIL", name)
+                if !ok, idle() < -began.timeIntervalSinceNow { print("info mouse or keyboard were used \(Int(idle())) s before this failure; repeat the test without touching them") }
                 failed = failed || !ok
+            }
+            @MainActor func finish() -> Never {
+                print("info input by a person during the test:", idle() < -began.timeIntervalSinceNow ? "yes" : "no")
+                exit(failed ? 1 : 0)
             }
             func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
             @MainActor func fingers(_ points: [CGPoint]) {
@@ -58,23 +66,36 @@ enum SelfTest {
                 model.edit { $0.night.isOn = true; $0.pages[0].apps = ["com.apple.Chess", "test.missing"] }
                 let web = model.addWidget(.web), own = model.addWidget(.builder)
                 if let web, let id = try? model.web.installExample() { model.widget(web, \.options.webWidget, default: "").wrappedValue = id }
-                if let key = model.addWidget(.key) { model.widget(key, \.options.key.heldAction, default: Action()).wrappedValue.kind = .media }
+                let key = model.addWidget(.key)
+                if let key {
+                    var action = Action()
+                    (action.kind, action.target, action.method) = (.homeAssistant, "script.night", "script.turn_on")
+                    model.widget(key, \.options.key.action, default: Action()).wrappedValue = action
+                    model.widget(key, \.options.key.heldAction, default: Action()).wrappedValue.kind = .media
+                }
                 // One picture of each section; the numbers are the rows of the sidebar.
                 if let window = NSApp.windows.first(where: { $0.windowNumber == model.visibleSettingsWindow }) {
                     print("settings window:", window.windowNumber)
                     // Then the inspectors of the own widgets.
-                    for i in 0..<9 {
-                        let point = i < 7 ? CGPoint(x: 90, y: [78, 110, 142, 174, 206, 239, 78][i]) : [own, web][i - 7].map { center("edit-\($0)") } ?? .zero
+                    for i in 0..<10 {
+                        let point = i < 7 ? CGPoint(x: 90, y: [78, 110, 142, 174, 206, 239, 78][i]) : [own, web, key][i - 7].map { center("edit-\($0)") } ?? .zero
                         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                             if let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: point.x, y: window.frame.height - point.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(event, atStart: false) }
                         }
                         await wait(0.9)
+                        // The action of the key is below the symbols.
+                        if i == 9 {
+                            func scrolls(_ view: NSView?) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view?.subviews.flatMap(scrolls) ?? [] }
+                            let inspector = scrolls(window.contentView).first { $0.convert($0.bounds, to: nil).contains(CGPoint(x: 400, y: 100)) }
+                            inspector?.documentView?.scroll(NSPoint(x: 0, y: 380))
+                            await wait(0.5)
+                        }
                         print("shot", i)
                         await wait(0.9)
                     }
                 }
                 front?.activate()
-                exit(failed ? 1 : 0)
+                finish()
             }
             // Picture of a web widget from any folder, in several sizes.
             if let i = CommandLine.arguments.firstIndex(of: "--widget"), i + 1 < CommandLine.arguments.count {
@@ -92,7 +113,7 @@ enum SelfTest {
                     await wait(2)
                     if !wasAllowed { model.web.allow(manifest, false) }
                 } catch { check("web widget: \(error)", false) }
-                exit(failed ? 1 : 0)
+                finish()
             }
             // Pictures of small widgets with live weather in three themes.
             if CommandLine.arguments.contains("--looks") {
@@ -224,7 +245,7 @@ enum SelfTest {
                 await wait(12)
                 print("shot 10")
                 await wait(1)
-                exit(failed ? 1 : 0)
+                finish()
             }
             let middle = CGPoint(x: size.width / 2, y: size.height / 3)
             let pointer = NSEvent.mouseLocation, frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
@@ -249,6 +270,23 @@ enum SelfTest {
             await wait(1.8)
             check("lost finger during a swipe stays on the page", model.page == 0)
             model.go(to: 2)
+
+            // One panel is connected, so its own location stands for the chosen one, and a wrong one for a missing panel.
+            let assigned = model.touch.panel
+            if let place = model.touch.panels.first {
+                model.touch.assign(to: place + 1)
+                await wait(1)
+                check("a missing touch panel leaves the others in use", model.touch.state == .running && model.touch.panels.contains(place))
+                model.touch.assign(true)
+                await wait(1)
+                let page = model.page
+                for _ in 0..<5 { model.touch.receive([Contact(id: 0, x: center("dot0").x / size.width, y: center("dot0").y / size.height)], from: place); await wait(0.01) }
+                fingers([])
+                await wait(1)
+                check("a finger assigns its touch panel and is no tap", model.touch.panel == place && !model.touch.isAssigning && model.touch.state == .running && model.page == page)
+                model.touch.assign(to: assigned)
+                await wait(1)
+            } else { check("the touch panel has a USB location", false) }
 
             model.showsTouchTest = true
             await wait(0.5)
@@ -331,7 +369,7 @@ enum SelfTest {
             }
             if let mock { do { try model.connections.delete(mock) } catch { check("cleanup: \(error)", false) } }
             model.touch.stop()
-            exit(failed ? 1 : 0)
+            finish()
         }
     }
 
@@ -404,16 +442,37 @@ enum SelfTest {
             try? await Task.sleep(for: .milliseconds(500))
         }
         let edited = model.page
-        var stale = 0
-        for i in 0..<6 {
-            let target = i % 2
-            guard let widget = model.profile.pages[model.page].widgets.first?.id, let next = model.profile.pages[target].widgets.first?.id else { check("pages have widgets", false); break }
-            if frames["edit-\(widget)"] != nil { await click("edit-\(widget)") }
-            frames["edit-\(next)"] = nil
-            await click("page-\(model.profile.pages[target].id)")
-            if model.page != target || frames["edit-\(next)"] == nil { stale += 1 }
+        // The arrows are in the toolbar, which has no coordinates of the window content.
+        let arrows = (window.toolbar?.items ?? []).compactMap(\.view).map { $0.convert($0.bounds, to: nil) }.sorted { $0.minX < $1.minX }
+        for way in ["sidebar", "arrows", "dots"] {
+            var stale = 0
+            model.go(to: 0)
+            try? await Task.sleep(for: .seconds(1))
+            for i in 0..<6 {
+                let target = (i + 1) % 2, page = model.profile.pages[model.page], next = model.profile.pages[target].id
+                guard let widget = page.widgets.first, let card = frames["edit-\(widget.id)"] else { check("the page has a widget", false); break }
+                await click("edit-\(widget.id)")
+                frames["preview-\(next)"] = nil
+                switch way {
+                case "sidebar": await click("page-\(next)")
+                case "arrows":
+                    frames["arrow"] = arrows.dropFirst(target).first.map { CGRect(x: $0.minX, y: window.frame.height - $0.maxY, width: $0.width, height: $0.height) }
+                    await click("arrow")
+                default:
+                    // Here the preview reacts like the display. The dots are found from the place of the widget.
+                    let scale = card.width / grid.card(grid.fit(page.widgets.map(\.place))[0]!).width, own = grid.card(grid.fit(page.widgets.map(\.place))[0]!)
+                    let dot = CGPoint(x: model.canvas.size.width / 2 + (Double(target) - Double(model.profile.pages.count - 1) / 2) * grid.navHeight * 0.9 * 1.4, y: model.canvas.size.height - grid.navHeight / 2)
+                    frames["dot"] = CGRect(x: card.minX + (dot.x - own.minX) * scale, y: card.minY + (dot.y - own.minY) * scale, width: 0, height: 0)
+                    model.settingsSection = .navigation
+                    try? await Task.sleep(for: .milliseconds(300))
+                    await click("dot")
+                }
+                if model.page != target || frames["preview-\(next)"] == nil { stale += 1 }
+                model.settingsSection = .widgets
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            check("the preview follows the \(way) while a widget is selected, \(stale) of 6 stale", stale == 0)
         }
-        check("the preview follows the sidebar while a widget is selected, \(stale) of 6 stale", stale == 0)
         model.go(to: edited)
         try? await Task.sleep(for: .seconds(1))
         // The next check types into the title of a widget.
@@ -467,7 +526,7 @@ enum SelfTest {
             try model.connections.save(connection, secret: "selftest")
             check("the token is in the keychain", try Keychain.read(connection.id) == "selftest")
             check("and not in the file", try !String(contentsOf: model.storage.folder.appending(path: "connections.json"), encoding: .utf8).contains("selftest"))
-            check("entities are listed", try await model.connections.client(connection).entities().count == 2)
+            check("entities are listed", try await model.connections.client(connection).entities().count == 3)
         } catch { check("connection: \(error)", false) }
         // Two matches take more room than the line that says there are none.
         let pickers = ["e t", "nothing"].map { search in
@@ -491,6 +550,17 @@ enum SelfTest {
         await tap(keyCenter)
         await settle()
         check("the key switches the lamp", lamp() == true)
+        model.widget(home, \.options.entities, default: []).wrappedValue = ["script.night"]
+        await settle()
+        if let place = model.profile.pages[model.page].widgets.first(where: { $0.id == home })?.place {
+            let card = model.grid.card(place)
+            await tap(CGPoint(x: card.midX, y: card.minY + model.grid.unit * 0.6))
+        }
+        await settle()
+        let started = try? await URLSession.shared.data(from: URL(string: server + "/called")!).0
+        check("a tap starts a script", started.map { String(decoding: $0, as: UTF8.self) } == #"["/api/services/script/turn_on", {"entity_id": "script.night"}]"#)
+        model.widget(home, \.options.entities, default: []).wrappedValue = ["light.desk", "sensor.battery"]
+        await settle()
         // The mock server answers the next requests for a state with 503.
         _ = try? await URLSession.shared.data(from: URL(string: server + "/outage")!)
         try? await Task.sleep(for: .seconds(7))

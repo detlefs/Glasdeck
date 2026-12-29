@@ -72,6 +72,24 @@ struct DisplaySettings: View {
         }
     }
 
+    /// Two panels with the same controller look alike, so the user shows which one belongs to the display.
+    @ViewBuilder private var assignment: some View {
+        let touch = model.touch
+        if touch.isAssigning {
+            LabeledContent { Button("Cancel") { touch.assign(false) } } label: { Text("Touch \(model.target?.name ?? "") now.").fontWeight(.semibold) }
+        } else if touch.panels.count > 1 || touch.panel != nil {
+            LabeledContent("Touch panel") {
+                if touch.panel != nil { Button("Use every panel") { touch.assign(to: nil) } }
+                Button("Assign …") { touch.assign(true) }
+            }
+            if let panel = touch.panel {
+                Text(touch.panels.contains(panel) ? "Only the assigned touch panel controls this dashboard." : "The assigned touch panel is not at its USB port. Until it is back, every panel controls this dashboard.").foregroundStyle(.secondary)
+            } else {
+                Text("Several touch panels are connected, and all of them control this dashboard. Assign the one of this display.").foregroundStyle(.orange)
+            }
+        }
+    }
+
     @ViewBuilder private var touch: some View {
         LabeledContent("Status") {
             switch model.touch.state {
@@ -97,6 +115,7 @@ struct DisplaySettings: View {
         case .busy:
             Text("Quit other programs that use the panel, for example Fremkit, Dashledge or iCUE.").foregroundStyle(.secondary)
         case .running:
+            assignment
             LabeledContent("Most fingers at once", value: model.touch.mostContacts, format: .number)
             Toggle("Show touch test on the display", isOn: Bindable(model).showsTouchTest)
         default: EmptyView()

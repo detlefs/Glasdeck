@@ -26,6 +26,7 @@ struct PreviewEditor: View {
             ZStack(alignment: .topLeading) {
                 ZStack(alignment: .bottom) {
                     PageView(page: page, grid: grid, model: model)
+                        .background { Color.clear.probe("preview-\(page.id)").id(page.id) }
                     NavigationBar(model: model, grid: grid)
                 }
                 .frame(width: canvas.width, height: canvas.height)

@@ -223,6 +223,33 @@ public struct ConnectionClient: Sendable {
         return list.compactMap(Self.entity).sorted { $0.id < $1.id }
     }
 
+    /// Services that need no further data, the usual one first.
+    public static func services(for entity: String) -> [String] {
+        let domain = String(entity.prefix { $0 != "." })
+        return switch domain {
+        case "script": ["script.turn_on", "script.turn_off"]
+        case "scene": ["scene.turn_on"]
+        case "button", "input_button": ["\(domain).press"]
+        case "automation": ["homeassistant.toggle", "homeassistant.turn_on", "homeassistant.turn_off", "automation.trigger"]
+        case "cover": ["cover.toggle", "cover.open_cover", "cover.close_cover", "cover.stop_cover"]
+        // Never unlocks unless the user chooses it.
+        case "lock": ["lock.lock", "lock.unlock"]
+        case "media_player": ["media_player.media_play_pause", "media_player.media_next_track", "media_player.media_previous_track", "media_player.volume_up", "media_player.volume_down", "homeassistant.turn_on", "homeassistant.turn_off"]
+        case "vacuum": ["vacuum.start", "vacuum.pause", "vacuum.return_to_base"]
+        default: ["homeassistant.toggle", "homeassistant.turn_on", "homeassistant.turn_off"]
+        }
+    }
+
+    /// The service after another entity was chosen. One the user has typed stays.
+    public static func service(_ current: String, from old: String, to new: String) -> String {
+        guard !new.isEmpty else { return current }
+        let fitting = services(for: new)
+        return !fitting.contains(current) && (current.isEmpty || services(for: old).contains(current)) ? fitting[0] : current
+    }
+
+    /// Something that has no state to switch, but can be started.
+    public static func isStartable(_ entity: String) -> Bool { ["script", "scene", "button", "input_button"].contains(entity.prefix { $0 != "." }) }
+
     /// Calls a service such as `light.toggle`.
     public func call(_ service: String, entity: String) async throws {
         guard Self.isEntity(service), entity.isEmpty || Self.isEntity(entity) else { throw ConnectionError.unexpectedAnswer }

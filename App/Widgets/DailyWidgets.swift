@@ -168,6 +168,8 @@ struct ConnectionWidget: View {
     let widget: Widget, title: String, store: ConnectionStore, actions: ActionRunner
     @Environment(\.metrics) private var m
     @Environment(\.style) private var style
+    /// Entity of the last tap; its line shows how it went.
+    @State private var tapped: String?
 
     var body: some View {
         let symbol = widget.kind.symbol
@@ -215,8 +217,15 @@ struct ConnectionWidget: View {
             } else {
                 ForEach(readings.prefix(rowCount(m))) { reading in
                     if let isOn = reading.isOn {
-                        Button { toggle(reading, connection) } label: {
-                            row(reading, value: isOn ? String(localized: "On") : String(localized: "Off"), isOn: isOn)
+                        Button { call("homeassistant.toggle", reading, connection) } label: {
+                            row(reading, value: outcome(reading) ?? (isOn ? String(localized: "On") : String(localized: "Off")), isOn: isOn)
+                        }
+                        .buttonStyle(.plain)
+                    } else if widget.kind == .homeAssistant, ConnectionClient.isStartable(reading.id), reading.value != "unavailable", !reading.isMissing, reading.value != "?" {
+                        // Scenes and buttons report the time of the last start as their state.
+                        let isRunning = reading.id.hasPrefix("script.") && reading.value == "on"
+                        Button { call(ConnectionClient.services(for: reading.id)[0], reading, connection) } label: {
+                            row(reading, value: outcome(reading) ?? (isRunning ? String(localized: "Running") : String(localized: "Start")), isOn: isRunning)
                         }
                         .buttonStyle(.plain)
                     } else if let link = reading.link {
@@ -264,11 +273,22 @@ struct ConnectionWidget: View {
         actions.run(action, for: widget.id)
     }
 
-    private func toggle(_ reading: Reading, _ connection: Connection) {
+    /// Only for a failure, and for what has no state that would change.
+    private func outcome(_ reading: Reading) -> String? {
+        guard tapped == reading.id else { return nil }
+        return switch actions.results[widget.id] {
+        case .failed: String(localized: "Failed")
+        case .done where reading.isOn == nil: String(localized: "Started")
+        default: nil
+        }
+    }
+
+    private func call(_ service: String, _ reading: Reading, _ connection: Connection) {
+        tapped = reading.id
         var action = Action()
         action.kind = .homeAssistant
         action.connection = connection.id
-        action.method = "homeassistant.toggle"
+        action.method = service
         action.target = reading.id
         actions.run(action, for: widget.id)
     }

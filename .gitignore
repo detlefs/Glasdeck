@@ -6,3 +6,4 @@ xcuserdata/
 Config/Local.xcconfig
 Icon
 /Glasdeck.app
+dist/

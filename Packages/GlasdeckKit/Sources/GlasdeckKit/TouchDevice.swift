@@ -29,7 +29,13 @@ public final class TouchDevice {
         didSet { if state != oldValue { log.info("state \(String(describing: self.state), privacy: .public)"); onState?(state) } }
     }
     public var onState: ((State) -> Void)?
-    public var onContacts: (([Contact]) -> Void)?
+    /// Fingers and the USB location of their panel.
+    public var onContacts: (([Contact], Int?) -> Void)?
+    /// USB locations of the touch panels that fit, also of those that are not read.
+    public private(set) var locations: Set<Int> = [] { didSet { if locations != oldValue { onLocations?(locations) } } }
+    public var onLocations: ((Set<Int>) -> Void)?
+    /// Reads only the panel at this USB location, as long as it is connected. Two panels can have the same controller.
+    public var location: Int? { didSet { if location != oldValue { reopenSoon() } } }
     /// The panel went away. Fingers on it were not lifted, so they must not count as a tap.
     public var onLost: (() -> Void)?
 
@@ -37,13 +43,15 @@ public final class TouchDevice {
         let device: IOHIDDevice
         let layout: HIDReportLayout
         let isDigitizer: Bool
+        let location: Int?
         let buffer: UnsafeMutablePointer<UInt8>
         static let bufferSize = 256
 
-        init(device: IOHIDDevice, layout: HIDReportLayout, isDigitizer: Bool) {
+        init(device: IOHIDDevice, layout: HIDReportLayout, isDigitizer: Bool, location: Int?) {
             self.device = device
             self.layout = layout
             self.isDigitizer = isDigitizer
+            self.location = location
             buffer = .allocate(capacity: Self.bufferSize)
         }
 
@@ -59,8 +67,8 @@ public final class TouchDevice {
     private var refusalsWithPermission = 0
     private var retryTimer: Timer?
     private var wakeObserver: (any NSObjectProtocol)?
-    /// Once the digitizer talks, the mouse interface only repeats its first finger.
-    private var digitizerTalks = false
+    /// Locations whose digitizer talks; from then on, the mouse interface only repeats its first finger.
+    private var talkingDigitizers: Set<Int?> = []
     /// Kinds of reports already written to the log.
     private var seenReports: Set<UInt8> = []
 
@@ -107,6 +115,11 @@ public final class TouchDevice {
         open()
     }
 
+    /// Not at once, because the wish often comes from a callback of a panel that would be closed.
+    private func reopenSoon() {
+        Task { if self.state != .stopped { self.reopen() } }
+    }
+
     private func open() {
         openError = nil
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -149,7 +162,8 @@ public final class TouchDevice {
         }
         if !interfaces.isEmpty { onLost?() }
         interfaces = []
-        digitizerTalks = false
+        talkingDigitizers = []
+        locations = []
         if let manager {
             IOHIDManagerRegisterDeviceMatchingCallback(manager, nil, nil)
             IOHIDManagerRegisterDeviceRemovalCallback(manager, nil, nil)
@@ -164,7 +178,12 @@ public final class TouchDevice {
         // The mouse of the user must never be seized.
         guard panel != nil || isTouchScreen || siblings(of: device).contains(where: Self.isTouchScreen) else { return }
         // The mouse interface may have been reported before its touch screen.
-        defer { if panel == nil, isTouchScreen { siblings(of: device).forEach(attach) } }
+        defer { if panel == nil, isTouchScreen { siblings(of: device).filter { !Self.isTouchScreen($0) }.forEach(attach) } }
+        let place = Self.location(device)
+        if let place { locations.insert(place) }
+        guard Self.reads(place, chosen: location, connected: locations) else { return }
+        // The others were only read until the chosen one was found.
+        if let place, place == location { interfaces.filter { $0.location != place }.forEach(release) }
         let result = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
         guard result == kIOReturnSuccess else {
             log.error("cannot seize interface: 0x\(String(UInt32(bitPattern: result), radix: 16), privacy: .public)")
@@ -178,7 +197,7 @@ public final class TouchDevice {
         refusalsWithPermission = 0
         let descriptor = IOHIDDeviceGetProperty(device, kIOHIDReportDescriptorKey as CFString) as? Data ?? Data()
         let page = IOHIDDeviceGetProperty(device, kIOHIDPrimaryUsagePageKey as CFString) as? Int
-        let interface = Interface(device: device, layout: HIDReportLayout(descriptor: [UInt8](descriptor)), isDigitizer: page == kHIDPage_Digitizer)
+        let interface = Interface(device: device, layout: HIDReportLayout(descriptor: [UInt8](descriptor)), isDigitizer: page == kHIDPage_Digitizer, location: place)
         interfaces.append(interface)
         log.info("seized interface, usage page \(page ?? -1), up to \(interface.layout.maxContacts) fingers")
         setInputMode(interface, multitouch: true)
@@ -198,6 +217,25 @@ public final class TouchDevice {
         IOHIDDeviceConformsTo(device, UInt32(kHIDPage_Digitizer), UInt32(kHIDUsage_Dig_TouchScreen))
     }
 
+    /// Without a choice, or while the chosen panel is not connected, every panel is read.
+    static func reads(_ location: Int?, chosen: Int?, connected: Set<Int>) -> Bool {
+        guard let chosen, connected.contains(chosen) else { return true }
+        return location == chosen
+    }
+
+    private static func location(_ device: IOHIDDevice) -> Int? {
+        (IOHIDDeviceGetProperty(device, kIOHIDLocationIDKey as CFString) as? Int).flatMap { $0 == 0 ? nil : $0 }
+    }
+
+    /// Gives the interface back to macOS.
+    private func release(_ interface: Interface) {
+        setInputMode(interface, multitouch: false)
+        IOHIDDeviceUnscheduleFromRunLoop(interface.device, CFRunLoopGetMain(), runLoopMode)
+        IOHIDDeviceClose(interface.device, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
+        interfaces.removeAll { $0 === interface }
+        onLost?()
+    }
+
     /// Other matched interfaces of the same USB device.
     private func siblings(of device: IOHIDDevice) -> [IOHIDDevice] {
         func identity(_ device: IOHIDDevice) -> [Int]? {
@@ -209,10 +247,13 @@ public final class TouchDevice {
     }
 
     private func detach(_ device: IOHIDDevice) {
+        // The others are read again while the chosen panel is away.
+        let place = Self.location(device)
+        if let place, locations.remove(place) != nil, place == location { reopenSoon() }
         guard let index = interfaces.firstIndex(where: { $0.device === device }) else { return }
         IOHIDDeviceUnscheduleFromRunLoop(device, CFRunLoopGetMain(), runLoopMode)
         interfaces.remove(at: index)
-        digitizerTalks = false
+        talkingDigitizers.remove(place)
         onLost?()
         updateState()
     }
@@ -250,10 +291,10 @@ public final class TouchDevice {
         }
         guard let contacts = interface.layout.contacts(reportID: reportID, bytes: bytes) else { return }
         if interface.isDigitizer {
-            if !contacts.isEmpty { digitizerTalks = true }
-        } else if digitizerTalks {
+            if !contacts.isEmpty { talkingDigitizers.insert(interface.location) }
+        } else if talkingDigitizers.contains(interface.location) {
             return
         }
-        onContacts?(contacts)
+        onContacts?(contacts, interface.location)
     }
 }

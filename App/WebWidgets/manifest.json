@@ -1,4 +1,5 @@
 {
+  "$schema": "../manifest.schema.json",
   "id": "de.feltedred.example",
   "name": { "en": "Example", "de": "Beispiel" },
   "version": "1.0.0",

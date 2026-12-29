@@ -19,6 +19,7 @@ Glasdeck finds a Corsair Xeneon Edge by itself. Choose any other display under *
 - **Size:** some panels report a wrong size to macOS. Enter the real diagonal if text and controls look too large or too small.
 - **Cell size:** widgets sit on a grid of cells, 40 pixels by default. That gives 64 × 17 cells on the Xeneon Edge.
 - **Touch test:** shows where the panel sees your finger. Tap the six crosses in their middle, then **Calibrate** to remove the offset.
+- **Touch panel:** appears when several touch panels are connected. Click **Assign …** and touch the display of the dashboard. The other panels go back to macOS. Glasdeck remembers the USB port; after you have changed it, assign the panel again.
 
 Everything works with one finger:
 
@@ -120,17 +121,9 @@ Connections stay on this Mac. They are not part of the profile, and tokens are s
 
 Address: for example `http://homeassistant.local:8123`. Token: create a long-lived access token in Home Assistant under your profile › Security.
 
-In the widget, search for entities by name or ID; several words narrow the search. You can give each one a name of your own. Entities that can be switched, such as lights and switches, get a switch.
+In the widget, search for entities by name or ID; several words narrow the search. You can give each one a name of your own. Entities that can be switched, such as lights and switches, get a switch. A tap starts scripts, scenes and buttons.
 
-For a key, choose the entity and enter the service. Home Assistant lists services under Developer tools › Actions; the YAML mode shows the technical name.
-
-| Entity | Service |
-|---|---|
-| `script.…`, `scene.…` | `script.turn_on`, `scene.turn_on` |
-| `button.…` | `button.press` |
-| `automation.…` | `automation.trigger` |
-| `light.…`, `switch.…` | `light.toggle`, `switch.toggle` |
-| `cover.…` | `cover.toggle` |
+For a key, choose the entity and then the service from the list. The usual one is set already: a light toggles, a script starts, a lock locks. For any other service, choose **Other …** and enter its name. Home Assistant lists them under Developer tools › Actions; the YAML mode shows the technical name.
 
 Glasdeck sends only the entity. For a service that needs more values, such as a target temperature, create a script in Home Assistant and start that.
 

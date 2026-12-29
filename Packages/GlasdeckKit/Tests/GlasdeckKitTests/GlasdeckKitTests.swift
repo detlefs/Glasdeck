@@ -5,6 +5,13 @@ import Testing
 struct GridTests {
     let edge = CGSize(width: 2560, height: 720)
 
+    @Test @MainActor func chosenTouchPanel() {
+        #expect(TouchDevice.reads(1, chosen: nil, connected: [1, 2]))
+        #expect(TouchDevice.reads(1, chosen: 1, connected: [1, 2]) && !TouchDevice.reads(2, chosen: 1, connected: [1, 2]))
+        #expect(TouchDevice.reads(2, chosen: 1, connected: [2]))
+        #expect(!TouchDevice.reads(nil, chosen: 1, connected: [1]))
+    }
+
     @Test func xeneonEdge() {
         let mm = PhysicalSize.resolve(correction: nil, panel: .xeneonEdge, reported: CGSize(width: 706.8, height: 201), pixels: edge)
         #expect(abs(mm.width - 354.5) < 1 && abs(mm.height - 99.7) < 1)

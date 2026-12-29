@@ -105,6 +105,7 @@ How it works:
 1. Each interface of the touch controller is opened and seized with `IOHIDDeviceOpen` (`kIOHIDOptionsTypeSeizeDevice`), so that the mouse pointer does not jump. This needs the **Input Monitoring** permission.
 2. The Xeneon Edge sends its data as report 7 of the mouse interface (`buttons, x, y`; X 0–16383, Y 0–9599).
    The 12.3" bar ("12.3FHD") contains the same touch controller (`27C0:0859`) and the same interfaces. For a panel that is not in the list of known ones, the app looks for touch screens and also seizes the mouse interface of the same USB device (same location, vendor and product); other mice are left alone. Tested on 2026-12-27 with real fingers: it also delivers only one finger.
+   Two panels with the same controller differ only in their USB location. The user assigns one by touching it; the location is stored per display, and only that panel is seized while it is connected. Not tested with two panels yet.
 3. The positions of the fingers inside a report are read from the HID report descriptor, not hard-coded, so other panels work the same way.
 4. The first finger goes to the dashboard window as mouse events inside the app. SwiftUI recognizes tap, long press and swipe itself, so finger and mouse behave the same and no gesture engine is needed. The system pointer stays where it is.
 5. A finger that disappears without being lifted (no report for 1 s, panel unplugged) never counts as a tap.
@@ -234,7 +235,7 @@ docs/
 3. **Settings + pages** (done) – live preview with drag and resize, pages and navigation bar, inspector, undo/redo, storage per display.
 4. **Core widgets** (done) – CPU, GPU, memory, disk, network, temperature, processes, clock, weather in three looks; themes with export and import.
 5. **Actions and connections** (built; Home Assistant and GitHub run with real accounts, Proxmox, the Claude API and Spotify are untested) – key widget, built-in actions, Shortcuts, connection management with Keychain, first third-party systems.
-6. **Release 1.0** (in progress) – calibration, permission onboarding, language, start at login and update check are built; signing for others, GitHub Actions, XCUITest and the Homebrew cask are open.
+6. **Release 1.0** (in progress) – calibration, permission onboarding, language, start at login, update check, tests and draft releases on GitHub are built; signing for others, XCUITest and the Homebrew cask are open.
 7. **User widgets** (built) – builder, web widget host with example. Packaging is open.
 
 ## 6. Open questions
@@ -242,7 +243,6 @@ docs/
 Project-level decisions (language, i18n, user widgets, distribution) are collected in [project-parameters.md](project-parameters.md).
 
 - How much memory and GPU time do many glass surfaces and web views need in continuous operation? First value (2026-12-26, page with three clocks, two of them with seconds): 154 MB, 1.4 % of one CPU core; GPU not measured.
-- GitHub Actions: macOS minutes of a private repository are billed. Set up now or when the repository goes public?
 
 Answered: Claude subscriptions have no API token. **Claude Sessions** runs `claude agents --json` every 5 s ([docs](https://code.claude.com/docs/en/agent-view)). **Claude Limits** reads the 5-hour and 7-day usage, which Claude Code hands only to its [status line](https://code.claude.com/docs/en/statusline): a small script in Application Support stores `rate_limits` and passes the input on to the user's own status line command. The user adds the entry to `~/.claude/settings.json`. The login token of Claude Code is never read; Anthropic [does not allow that](https://code.claude.com/docs/en/legal-and-compliance) for third-party apps.
 

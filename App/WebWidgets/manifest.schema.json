@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Manifest of a Glasdeck web widget",
+  "description": "Further fields are allowed; the widget can read them with fetch(\"manifest.json\").",
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "definitions": {
+    "text": {
+      "description": "A text, or one per language such as {\"en\": \"Clock\", \"de\": \"Uhr\"}",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}(-[A-Za-z]+)?$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "description": "Unique name, such as de.example.load",
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+    },
+    "name": {
+      "$ref": "#/definitions/text"
+    },
+    "version": {
+      "type": "string"
+    },
+    "entry": {
+      "description": "Page of the widget",
+      "type": "string",
+      "default": "index.html"
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "values": {
+          "description": "Values of the Mac the widget may read",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "cpu.usage",
+              "gpu.usage",
+              "memory.used",
+              "memory.pressure",
+              "memory.swap",
+              "disk.used",
+              "disk.free",
+              "network.received",
+              "network.sent",
+              "temperature.cpu",
+              "temperature.gpu",
+              "temperature.ssd",
+              "processes.count",
+              "battery.level",
+              "cpu.*",
+              "gpu.*",
+              "memory.*",
+              "disk.*",
+              "network.*",
+              "temperature.*",
+              "processes.*",
+              "battery.*"
+            ]
+          }
+        },
+        "hosts": {
+          "description": "Servers glasdeck.fetch may reach: exact names without wildcard, port or path",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"
+          }
+        },
+        "links": {
+          "description": "Allows glasdeck.open after a tap",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "settings": {
+      "description": "Fields for the settings of Glasdeck",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "type",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "boolean",
+              "number",
+              "text",
+              "choice"
+            ]
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "choices": {
+            "description": "Only for the type choice",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {
+            "type": [
+              "boolean",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "if": {
+          "properties": {
+            "type": {
+              "const": "choice"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "choices"
+          ],
+          "properties": {
+            "choices": {
+              "minItems": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

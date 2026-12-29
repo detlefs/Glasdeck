@@ -97,6 +97,15 @@ struct WebWidgetTests {
         }
     }
 
+    /// The schema for text editors names the same values as the app.
+    @Test func schema() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../App/WebWidgets/manifest.schema.json").standardizedFileURL
+        let schema = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? NSDictionary)
+        let names = try #require(schema.value(forKeyPath: "properties.permissions.properties.values.items.enum") as? [String])
+        let values = SystemValue.allCases.map(\.rawValue)
+        #expect(Set(names) == Set(values + values.map { $0.prefix { $0 != "." } + ".*" }))
+    }
+
     @Test(arguments: [#"{"id": "../x", "name": "x"}"#, #"{"id": "A b", "name": "x"}"#, #"{"name": "x"}"#, #"{"id": "x", "name": "x", "permissions": {"values": ["passwords"]}}"#,
                       #"{"id": "x", "name": "x", "permissions": {"values": [".*"]}}"#, #"{"id": "x", "name": "x", "permissions": {"hosts": ["*"]}}"#, #"{"id": "x", "name": "x", "permissions": {"hosts": ["a.example/path"]}}"#, "{"])
     func wrongManifest(_ text: String) throws {

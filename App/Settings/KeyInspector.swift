@@ -101,11 +101,12 @@ private struct ActionEditor: View {
             if !action.method.isEmpty { TextField("Body", text: $action.body, axis: .vertical).font(.body.monospaced()) }
         case .homeAssistant:
             ConnectionPicker(store: model.connections, kind: .homeAssistant, id: $action.connection)
-            TextField("Service", text: $action.method, prompt: Text(verbatim: "light.toggle"))
             EntityPicker(store: model.connections, connection: action.connection, chosen: Binding(get: { action.target.isEmpty ? [] : [action.target] }, set: { chosen in
-                action.target = chosen.first ?? ""
-                if action.method.isEmpty { action.method = "homeassistant.toggle" }
+                let new = chosen.first ?? ""
+                action.method = ConnectionClient.service(action.method, from: action.target, to: new)
+                action.target = new
             }), single: true)
+            ServicePicker(entity: action.target, service: $action.method)
         case .media:
             Picker("Command", selection: $action.media) {
                 ForEach(Action.Media.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -128,6 +129,50 @@ private struct ActionEditor: View {
         let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
         return text.split(separator: "\n").map(String.init).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+}
+
+/// The usual services of an entity, or any other one by its name.
+private struct ServicePicker: View {
+    let entity: String
+    @Binding var service: String
+    @State private var typing = false
+
+    var body: some View {
+        let services = ConnectionClient.services(for: entity), other = typing || !(service.isEmpty || services.contains(service))
+        Picker("Service", selection: Binding<String?>(get: { other ? nil : service }, set: { new in
+            typing = new == nil
+            if let new { service = new }
+        })) {
+            if service.isEmpty { Text(verbatim: "–").tag(Optional("")) }
+            ForEach(services, id: \.self) { Text(Self.name($0)).tag(Optional($0)) }
+            Divider()
+            Text("Other …").tag(String?.none)
+        }
+        if other { TextField("Name of the service", text: $service, prompt: Text(verbatim: "light.toggle")) }
+    }
+
+    private static func name(_ service: String) -> LocalizedStringKey {
+        switch service {
+        case "homeassistant.toggle", "cover.toggle": "Toggle"
+        case "homeassistant.turn_on": "Turn on"
+        case "homeassistant.turn_off": "Turn off"
+        case "script.turn_on", "scene.turn_on", "automation.trigger", "vacuum.start": "Start"
+        case "script.turn_off", "cover.stop_cover": "Stop"
+        case "button.press", "input_button.press": "Press"
+        case "cover.open_cover": "Open"
+        case "cover.close_cover": "Close"
+        case "lock.lock": "Lock"
+        case "lock.unlock": "Unlock"
+        case "media_player.media_play_pause": "Play / pause"
+        case "media_player.media_next_track": "Next title"
+        case "media_player.media_previous_track": "Previous title"
+        case "media_player.volume_up": "Louder"
+        case "media_player.volume_down": "Quieter"
+        case "vacuum.pause": "Pause"
+        case "vacuum.return_to_base": "Return to the base"
+        default: "\(service)"
+        }
     }
 }
 
