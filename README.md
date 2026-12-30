@@ -4,7 +4,7 @@ Turn a touch monitor next to your Mac into a dashboard: live widgets and Stream 
 
 ![System page on a Corsair Xeneon Edge](docs/images/dashboard-system.png)
 
-> **Status:** early development. The first version, 0.1.0, is under [releases](https://github.com/detlefs/Glasdeck/releases); see [install](#install).
+> **Status:** early development. Ready-made versions are under [releases](https://github.com/detlefs/Glasdeck/releases); see [install](#install).
 
 ## Features
 
