@@ -175,6 +175,8 @@ In macOS 27, System Settings shows the Accessibility list under a different name
 
 **Touches land beside the target.** Correct the diagonal under **Display**, then calibrate in the touch test.
 
+**The built-in trackpad stops working when the panel is connected.** Touch panels such as the Prechen 12.3FHD also register as a mouse, and macOS can turn off the trackpad while a mouse is connected. In System Settings › Accessibility › Pointer Control, turn off **Ignore built-in trackpad when mouse or wireless trackpad is present**. This does not depend on Glasdeck.
+
 **"Allow access …" for hotkeys shows no question.** macOS stays silent if the request was denied recently. Turn on Glasdeck in the list that opens. If it is missing, add it with the plus button.
 
 **macOS asks for permissions again after every build.** The app is signed ad hoc. Sign it with your own team, see [Install](../README.md#install).
