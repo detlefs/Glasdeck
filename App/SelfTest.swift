@@ -1,4 +1,5 @@
 import GlasdeckKit
+import os
 import SwiftUI
 import WebKit
 
@@ -384,7 +385,7 @@ enum SelfTest {
             if let shots = CommandLine.arguments.firstIndex(of: "--hold").map({ CommandLine.arguments[$0 + 1] }).flatMap(Double.init) {
                 for page in [0, 3, model.profile.pages.count - 2, model.profile.pages.count - 1] { model.go(to: page); await wait(shots) }
             }
-            if let mock { do { try model.connections.delete(mock) } catch { check("cleanup: \(error)", false) } }
+            if let mock { do { try await model.connections.delete(mock) } catch { check("cleanup: \(error)", false) } }
             model.touch.stop()
             finish()
         }
@@ -542,12 +543,27 @@ enum SelfTest {
         await settle()
         check("a website key opens no files", { if case .failed = model.actions.results[key] { true } else { false } }())
         check("an unknown command is not approved", !ShellApproval.isApproved("echo \(UUID())"))
+        let asked = OSAllocatedUnfairLock(initialState: 0), item = UUID()
+        let secrets = Secrets { _ in
+            if asked.withLock({ $0 += 1; return $0 }) < 3 { throw NSError(domain: NSOSStatusErrorDomain, code: Int(errSecUserCanceled)) }
+            return "secret"
+        }
+        for _ in 1...3 { _ = try? await secrets.read(item, asks: false) }
+        check("a refused keychain is not asked again", asked.withLock { $0 } == 1)
+        _ = try? await secrets.read(item, asks: true)
+        let secret = try? await secrets.read(item, asks: true)
+        _ = try? await secrets.read(item, asks: false)
+        check("the user can have it asked again", asked.withLock { $0 } == 3 && secret == "secret")
+        check("a short text can be allowed at once", ApprovalQuestion("", "", text: "echo 1").allow.isEnabled)
+        let long = ApprovalQuestion("", "", text: Array(repeating: "echo 1", count: 60).joined(separator: "\n")), wasEnabled = long.allow.isEnabled
+        long.scroll.documentView?.scroll(NSPoint(x: 0, y: 100_000))
+        check("a long text can be allowed only after its end was shown", !wasEnabled && long.allow.isEnabled)
 
         guard let server = ProcessInfo.processInfo.environment["GLASDECK_MOCK"] else { print("info no mock server"); return }
         var connection = Connection(kind: .homeAssistant, name: "Self-test")
         connection.address = server
         do {
-            try model.connections.save(connection, secret: "selftest")
+            try await model.connections.save(connection, secret: "selftest")
             check("the token is in the keychain", try Keychain.read(connection.id) == "selftest")
             check("and not in the file", try !String(contentsOf: model.storage.folder.appending(path: "connections.json"), encoding: .utf8).contains("selftest"))
             check("entities are listed", try await model.connections.client(connection).entities().count == 3)
@@ -590,6 +606,14 @@ enum SelfTest {
         try? await Task.sleep(for: .seconds(7))
         check("a short outage keeps the values", lamp() == true)
         set { $0.kind = .http; $0.method = "POST"; $0.target = server + "/hook"; $0.body = "hello" }
+        var allowed = URLRequest(url: URL(string: server + "/hook")!)
+        (allowed.httpMethod, allowed.httpBody) = ("POST", Data("hello".utf8))
+        check("an unknown request is not approved", !HTTPApproval.isApproved(allowed))
+        HTTPApproval.allow(allowed, true)
+        allowed.httpBody = Data("other".utf8)
+        check("another body needs its own approval", !HTTPApproval.isApproved(allowed))
+        allowed.httpBody = Data("hello".utf8)
+        defer { HTTPApproval.allow(allowed, false) }
         await tap(keyCenter)
         await settle()
         let answer = try? await URLSession.shared.data(from: URL(string: server + "/hook")!).0

@@ -246,7 +246,7 @@ final class WebWidgetHost: NSObject, WKNavigationDelegate, WKURLSchemeHandler, W
             fetches += 1
             defer { fetches -= 1 }
             do {
-                let (status, data) = try await Self.fetcher.load(url)
+                let (status, data) = try await Self.fetcher.load(url, allowsLocal: web.manifest.permissions.allowsLocal(host))
                 return (["status": status, "body": String(decoding: data, as: UTF8.self)], nil)
             } catch { return (nil, describe(error)) }
         case "open":

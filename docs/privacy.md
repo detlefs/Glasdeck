@@ -27,7 +27,7 @@ Starting an app, shortcut, website or command with a key can cause traffic of it
 |---|---|
 | `~/Library/Application Support/Glasdeck` | profiles, backups, connections without tokens, your web widgets, the last limits of Claude Code |
 | Keychain | the tokens of your connections |
-| Settings of the app (`de.feltedred.glasdeck`) | chosen display, calibration, and fingerprints of the shell commands, web addresses and web widgets you have allowed |
+| Settings of the app (`de.feltedred.glasdeck`) | chosen display, calibration, and fingerprints of the shell commands, HTTP requests, web addresses and web widgets you have allowed |
 
 Events, reminders, track titles, covers, battery levels and system values are only shown, not stored. macOS saves crash reports on your Mac; they leave it only if you send them.
 

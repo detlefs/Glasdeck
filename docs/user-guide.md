@@ -108,7 +108,7 @@ A key shows the icon of an app, an SF Symbol or your own image, SVG included. **
 | Run shortcut | any shortcut of the Shortcuts app |
 | Press hotkey | goes to the app in front; needs a [permission](#permissions) |
 | Shell command | runs in zsh with your rights. Glasdeck asks once before a new command runs |
-| HTTP request | GET, POST, PUT, PATCH or DELETE with an optional body |
+| HTTP request | GET, POST, PUT, PATCH or DELETE with an optional body. Glasdeck asks once before a new request is sent |
 | Home Assistant | calls a service, see below |
 | Media | play, pause, next, previous, volume, mute |
 | Switch page | |
@@ -151,7 +151,7 @@ Create a fine-grained token with read access to pull requests and issues. The wi
 
 The profile holds the pages, widgets and style of a display and is saved automatically. Before the first change of a day Glasdeck keeps a copy, for the last 14 days. Under **Profile** you can restore, export and import.
 
-Exported profiles contain the texts, addresses and commands of your keys, but no tokens. Look through a profile before you share it. An imported shell command still needs your confirmation before it runs.
+Exported profiles contain the texts, addresses, commands and request bodies of your keys as plain text. The tokens of your connections are not part of them, but a token or secret webhook address you have entered in a key is. Look through a profile before you share it. An imported shell command or HTTP request still needs your confirmation before it runs.
 
 ## Permissions
 

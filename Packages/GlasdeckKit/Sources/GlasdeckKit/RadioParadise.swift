@@ -27,9 +27,9 @@ public enum RadioParadise {
             let song: [Entry]
         }
         guard let entry = try JSONDecoder().decode(Answer.self, from: data).song.first else { return nil }
-        let start = entry.play_time.map { Date(timeIntervalSince1970: $0 / 1000) }, duration = entry.duration.flatMap(Double.init).map { $0 / 1000 }
+        let start = entry.play_time.map { Date(timeIntervalSince1970: $0 / 1000) }, duration = entry.duration.flatMap(Double.init).map { $0 / 1000 }.flatMap { $0 > 0 && $0 < 86400 ? $0 : nil }
         // The stream runs a little behind the list.
-        let isCurrent = if let start, let duration, duration > 0 { start < now.addingTimeInterval(60) && now < start.addingTimeInterval(duration + 60) } else { false }
+        let isCurrent = if let start, let duration { start < now.addingTimeInterval(60) && now < start.addingTimeInterval(duration + 60) } else { false }
         // Only the path comes from the answer, so the picture is always loaded from this server.
         let cover = entry.cover.flatMap { $0.hasPrefix("covers/") ? URL(string: "https://img.radioparadise.com/" + $0) : nil }
         return Song(title: entry.title, artist: entry.artist, album: entry.album ?? "", cover: cover, start: isCurrent ? start : nil, duration: isCurrent ? duration : nil)

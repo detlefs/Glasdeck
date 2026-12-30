@@ -105,4 +105,19 @@ private final class LocalServer: @unchecked Sendable {
         for _ in 1...2 { _ = try await ordinary.data(from: server.url("/cookie")) }
         #expect(server.requests.last?.contains("\r\ncookie: id=1") == true)
     }
+
+    @Test func publicNamesStayOutOfTheHomeNetwork() async throws {
+        let server = try await LocalServer(["/ok": ("200 OK", Data("21.5".utf8))])
+        #expect(try await WebFetcher().load(server.url("/ok"), allowsLocal: true).data == Data("21.5".utf8))
+        await #expect(throws: ConnectionError.localAddress) { try await WebFetcher().load(server.url("/ok"), allowsLocal: false) }
+        // Refused before anything was sent.
+        #expect(server.requests.count == 1)
+    }
+
+    /// As if the name had led to a public address at the first look and to this Mac afterwards.
+    @Test func theConnectedAddressCounts() async throws {
+        let server = try await LocalServer(["/ok": ("200 OK", Data("21.5".utf8))])
+        await #expect(throws: ConnectionError.localAddress) { try await WebFetcher().load(server.url("/ok"), allowsLocal: false) { _ in false } }
+        #expect(server.requests.count == 1)
+    }
 }

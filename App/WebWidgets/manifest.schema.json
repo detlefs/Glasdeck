@@ -92,6 +92,11 @@
             "pattern": "^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"
           }
         },
+        "local": {
+          "description": "The hosts may lead into the home network although their names are public",
+          "type": "boolean",
+          "default": false
+        },
         "links": {
           "description": "Allows glasdeck.open after a tap",
           "type": "boolean",

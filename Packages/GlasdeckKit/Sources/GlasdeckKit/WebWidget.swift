@@ -40,7 +40,11 @@ public struct WebManifest: Decodable, Equatable, Sendable {
         public var hosts: [String] = []
         /// May open web pages in the browser after a tap.
         public var links = false
+        /// The hosts may be in the home network although their names are public.
+        public var local = false
         public init() {}
+
+        public func allowsLocal(_ host: String) -> Bool { local || LocalNetwork.isLocal(name: host) }
     }
 
     public struct Setting: Decodable, Equatable, Sendable, Identifiable {
@@ -121,17 +125,19 @@ public struct WebManifest: Decodable, Equatable, Sendable {
 
     /// Changes with everything the user has agreed to.
     public var approvalKey: String {
-        ([id, "links \(permissions.links)"] + permissions.hosts.sorted() + values.map(\.rawValue)).joined(separator: "\n")
+        // Only added when set, so that earlier decisions stay valid.
+        ([id, "links \(permissions.links)"] + (permissions.local ? ["local true"] : []) + permissions.hosts.sorted() + values.map(\.rawValue)).joined(separator: "\n")
     }
 }
 
 extension WebManifest.Permissions {
-    private enum CodingKeys: String, CodingKey { case values, hosts, links }
+    private enum CodingKeys: String, CodingKey { case values, hosts, links, local }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         values = try c.decodeIfPresent([String].self, forKey: .values) ?? []
         hosts = try c.decodeIfPresent([String].self, forKey: .hosts) ?? []
         links = try c.decodeIfPresent(Bool.self, forKey: .links) ?? false
+        local = try c.decodeIfPresent(Bool.self, forKey: .local) ?? false
     }
 }
 

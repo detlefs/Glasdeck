@@ -245,7 +245,9 @@ private struct MediaProgress: View {
     }
 
     private static func text(_ seconds: Double) -> String {
-        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
+        // Duration stops the app when a player reports a length that does not fit.
+        let seconds = seconds.isFinite ? min(max(seconds, 0), 359_999) : 0
+        return Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
     }
 }
 

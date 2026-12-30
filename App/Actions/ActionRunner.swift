@@ -75,7 +75,7 @@ final class ActionRunner {
         case .homeAssistant:
             guard let connection = model.connections[action.connection], connection.kind == .homeAssistant, !action.method.isEmpty else { throw Failure.notSetUp }
             guard connection.isOn else { throw Failure.message(String(localized: "The connection is switched off.")) }
-            try await model.connections.client(connection).call(action.method, entity: target)
+            try await model.connections.client(connection, asks: true).call(action.method, entity: target)
             model.connections.refresh(connection.id)
         case .http: try await http(action, target)
         }
@@ -84,15 +84,25 @@ final class ActionRunner {
     private func http(_ action: Action, _ target: String) async throws {
         guard let url = URL(string: target), ["http", "https"].contains(url.scheme?.lowercased()) else { throw Failure.notSetUp }
         var request = URLRequest(url: url, timeoutInterval: 20)
-        request.httpMethod = action.method.isEmpty ? "GET" : action.method
+        let methods = ["GET", "POST", "PUT", "PATCH", "DELETE"], method = action.method.isEmpty ? "GET" : action.method
+        guard methods.contains(method) else { throw Failure.notSetUp }
+        request.httpMethod = method
         if !action.body.isEmpty, request.httpMethod != "GET" {
             request.httpBody = Data(action.body.utf8)
             let isJSON = (try? JSONSerialization.jsonObject(with: Data(action.body.utf8))) != nil
             request.setValue(isJSON ? "application/json" : "text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
         }
-        let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+        guard HTTPApproval.confirm(request) else { throw Failure.message(String(localized: "The request was not allowed.")) }
+        let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request, delegate: SameHost())
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else { throw ConnectionError.status(status) }
+    }
+
+    /// The user has allowed one address, so a redirect must not lead to another server.
+    private final class SameHost: NSObject, URLSessionTaskDelegate {
+        nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? {
+            WebFetcher.mayRedirect(from: task.originalRequest?.url, to: request.url) ? request : nil
+        }
     }
 
     // MARK: - Programs
@@ -189,25 +199,90 @@ enum ShellApproval {
 
     static func confirm(_ command: String) -> Bool {
         if isApproved(command) { return true }
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Allow this shell command?")
-        alert.informativeText = String(localized: "It runs with your rights. Glasdeck asks once for each command.")
-        let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 420, height: 120))
-        text.string = command
-        text.isEditable = false
-        text.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        let scroll = NSScrollView(frame: text.frame)
-        scroll.documentView = text
+        guard ApprovalQuestion(String(localized: "Allow this shell command?"), String(localized: "It runs with your rights. Glasdeck asks once for each command."), text: command).ask() else { return false }
+        list.insert(command)
+        return true
+    }
+}
+
+/// The same for HTTP requests, which could otherwise reach devices in the home network.
+enum HTTPApproval {
+    private static let list = ApprovedList(key: "approvedRequests")
+
+    private static func parts(_ request: URLRequest) -> [String] {
+        [request.httpMethod ?? "GET", request.url?.absoluteString ?? "", request.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""]
+    }
+
+    /// As JSON, so that the end of the address cannot be taken for the start of the body.
+    private static func key(_ request: URLRequest) -> String { String(decoding: (try? JSONEncoder().encode(parts(request))) ?? Data(), as: UTF8.self) }
+
+    static func isApproved(_ request: URLRequest) -> Bool { list.contains(key(request)) }
+
+    static func confirm(_ request: URLRequest) -> Bool {
+        if isApproved(request) { return true }
+        let parts = parts(request), text = "\(parts[0]) \(parts[1])" + (parts[2].isEmpty ? "" : "\n\n" + parts[2])
+        guard ApprovalQuestion(String(localized: "Allow this HTTP request?"), String(localized: "It can change something on the server or on a device in your home network. Glasdeck asks once for each request."), text: text).ask() else { return false }
+        list.insert(key(request))
+        return true
+    }
+
+    #if DEBUG
+    static func allow(_ request: URLRequest, _ allowed: Bool) { if allowed { list.insert(key(request)) } else { list.remove(key(request)) } }
+    #endif
+}
+
+/// Shows text from a profile. It can only be allowed after its end has been on the screen.
+@MainActor
+final class ApprovalQuestion: NSObject {
+    let allow: NSButton
+    let scroll: NSScrollView
+    private let alert = NSAlert()
+
+    /// While it opens, the alert gives the focus to the first view and scrolls to its middle, which would hide the beginning.
+    /// Afterwards the tab key reaches the text, so that it can be scrolled without a mouse.
+    private final class LateTextView: NSTextView {
+        var isOpen = false
+        override var canBecomeKeyView: Bool { isOpen && super.canBecomeKeyView }
+    }
+
+    init(_ question: String, _ note: String, text: String) {
+        let shown = VisibleText.show(text)
+        scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 160))
+        // Always visible, because it is the sign that there is more.
         scroll.hasVerticalScroller = true
+        scroll.scrollerStyle = .legacy
+        let view = LateTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
+        view.isEditable = false
+        view.isRichText = false
+        view.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        view.string = shown
+        if let container = view.textContainer { view.layoutManager?.ensureLayout(for: container) }
+        view.sizeToFit()
+        scroll.documentView = view
+        alert.messageText = question
+        alert.informativeText = note + "\n" + String(localized: "Lines: \(text.unicodeScalars.count { $0 == "\n" } + 1), characters: \(text.count). Scroll to the end to allow it.")
         alert.accessoryView = scroll
         // The safe choice is the default.
         alert.addButton(withTitle: String(localized: "Cancel"))
-        let allow = alert.addButton(withTitle: String(localized: "Allow"))
+        allow = alert.addButton(withTitle: String(localized: "Allow"))
         allow.keyEquivalent = ""
+        super.init()
+        view.scroll(.zero)
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        allow.isEnabled = false
+        scrolled()
+    }
+
+    @objc private func scrolled() {
+        guard let view = scroll.documentView else { return }
+        if scroll.contentView.bounds.maxY >= view.frame.height - 2 { allow.isEnabled = true }
+    }
+
+    func ask() -> Bool {
         NSApp.activate()
-        guard alert.runModal() == .alertSecondButtonReturn else { return false }
-        list.insert(command)
-        return true
+        RunLoop.main.perform(inModes: [.modalPanel]) { [scroll] in MainActor.assumeIsolated { (scroll.documentView as? LateTextView)?.isOpen = true } }
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }
 

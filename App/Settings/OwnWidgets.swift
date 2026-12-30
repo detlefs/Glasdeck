@@ -205,6 +205,7 @@ struct WebWidgetInspector: View {
         Section("Permissions") {
             if !manifest.values.isEmpty { LabeledContent("Reads") { Text(verbatim: manifest.values.map(\.name).formatted()) } }
             if !manifest.permissions.hosts.isEmpty { LabeledContent("Connects to") { Text(verbatim: manifest.permissions.hosts.joined(separator: ", ")).textSelection(.enabled) } }
+            if manifest.permissions.local, !manifest.permissions.hosts.isEmpty { Text("May reach devices in your home network").foregroundStyle(.orange) }
             if manifest.permissions.links { Text("Opens web pages after a tap") }
             if manifest.needsApproval {
                 Toggle("Allow", isOn: Binding { model.web.isAllowed(manifest) } set: { model.web.allow(manifest, $0) })

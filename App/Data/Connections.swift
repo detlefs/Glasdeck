@@ -3,8 +3,8 @@ import GlasdeckKit
 import os
 import Security
 
-/// Passwords and tokens in the login keychain, one per connection.
-enum Keychain {
+/// Passwords and tokens in the login keychain, one per connection. macOS may ask the user, and the call waits for the answer.
+nonisolated enum Keychain {
     private static func query(_ id: UUID) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "de.feltedred.glasdeck", kSecAttrAccount: id.uuidString]
     }
@@ -31,6 +31,42 @@ enum Keychain {
     }
 }
 
+/// Keeps the waiting for the keychain away from the main thread, and the secrets that were read.
+actor Secrets {
+    private let readItem: @Sendable (UUID) throws -> String?
+    private var known: [UUID: String] = [:]
+    private var refused: Set<UUID> = []
+
+    init(read: @escaping @Sendable (UUID) throws -> String? = Keychain.read) { readItem = read }
+
+    /// - Parameter asks: the user has just asked for it. Otherwise a refusal stays, so that macOS does not ask again and again.
+    func read(_ id: UUID, asks: Bool) throws -> String? {
+        if let secret = known[id] { return secret }
+        if !asks, refused.contains(id) { throw ConnectionError.keychainRefused }
+        do {
+            let secret = try readItem(id)
+            refused.remove(id)
+            known[id] = secret
+            return secret
+        } catch let error as NSError where error.domain == NSOSStatusErrorDomain && [errSecUserCanceled, errSecAuthFailed].contains(OSStatus(error.code)) {
+            refused.insert(id)
+            throw ConnectionError.keychainRefused
+        }
+    }
+
+    func write(_ secret: String, for id: UUID, name: String) throws {
+        try Keychain.write(secret, for: id, name: name)
+        known[id] = secret
+        refused.remove(id)
+    }
+
+    func delete(_ id: UUID) throws {
+        try Keychain.delete(id)
+        known[id] = nil
+        refused.remove(id)
+    }
+}
+
 /// The connections of this computer and the values the widgets show from them.
 @Observable @MainActor
 final class ConnectionStore {
@@ -49,7 +85,7 @@ final class ConnectionStore {
 
     @ObservationIgnored private let file: URL
     @ObservationIgnored private var loops: [UUID: Task<Void, Never>] = [:]
-    @ObservationIgnored private var secrets: [UUID: String] = [:]
+    @ObservationIgnored private let secrets = Secrets()
     @ObservationIgnored private let log = Logger(subsystem: "de.feltedred.glasdeck", category: "connections")
 
     private struct File: Codable {
@@ -69,21 +105,24 @@ final class ConnectionStore {
     subscript(id: UUID?) -> Connection? { list.first { $0.id == id } }
 
     /// Adds or changes a connection. The secret is only touched if there is a new one.
-    func save(_ connection: Connection, secret: String?) throws {
-        // Values of another server or account must not stay visible.
-        if secret?.isEmpty == false || self[connection.id]?.address != connection.address { states[connection.id] = nil; onReset(connection.id) }
-        if let secret, !secret.isEmpty {
-            try Keychain.write(secret, for: connection.id, name: connection.name)
-            secrets[connection.id] = secret
-        }
-        if let i = list.firstIndex(where: { $0.id == connection.id }) { list[i] = connection } else { list.append(connection) }
-        try write()
-        restart(connection.id)
+    func save(_ connection: Connection, secret: String) async throws {
+        guard !secret.isEmpty else { return try save(connection) }
+        // The old address must not get the new secret.
+        loops.removeValue(forKey: connection.id)?.cancel()
+        do { try await secrets.write(secret, for: connection.id, name: connection.name) } catch { restart(connection.id); throw error }
+        try save(connection, isNewAccount: true)
     }
 
-    func delete(_ id: UUID) throws {
-        try Keychain.delete(id)
-        secrets[id] = nil
+    func save(_ connection: Connection, isNewAccount: Bool = false) throws {
+        // Values of another server or account must not stay visible.
+        if isNewAccount || self[connection.id]?.address != connection.address { states[connection.id] = nil; onReset(connection.id) }
+        if let i = list.firstIndex(where: { $0.id == connection.id }) { list[i] = connection } else { list.append(connection) }
+        try write()
+        restart(connection.id, asks: true)
+    }
+
+    func delete(_ id: UUID) async throws {
+        try await secrets.delete(id)
         list.removeAll { $0.id == id }
         onReset(id)
         try write()
@@ -97,10 +136,13 @@ final class ConnectionStore {
         try JSONEncoder().encode(File(connections: list)).write(to: file, options: .atomic)
     }
 
-    func client(_ connection: Connection, secret: String? = nil) throws -> ConnectionClient {
-        if let secret, !secret.isEmpty { return ConnectionClient(connection, secret: secret) }
-        if secrets[connection.id] == nil { secrets[connection.id] = try Keychain.read(connection.id) }
-        return ConnectionClient(connection, secret: secrets[connection.id] ?? "")
+    /// - Parameter asks: the user has just asked for it, so macOS may ask for the keychain again after a refusal.
+    func client(_ connection: Connection, secret: String = "", asks: Bool = false) async throws -> ConnectionClient {
+        if !secret.isEmpty { return ConnectionClient(connection, secret: secret) }
+        let stored = try await secrets.read(connection.id, asks: asks)
+        // The widgets were waiting for this.
+        if asks, states[connection.id] == .failed(.keychainRefused) { restart(connection.id) }
+        return ConnectionClient(connection, secret: stored ?? "")
     }
 
     // MARK: - Values
@@ -122,7 +164,7 @@ final class ConnectionStore {
     }
     #endif
 
-    private func restart(_ id: UUID) {
+    private func restart(_ id: UUID, asks: Bool = false) {
         loops.removeValue(forKey: id)?.cancel()
         guard let connection = self[id], connection.isOn, let entities = needed[id] else { states[id] = nil; return }
         // Home Assistant without a chosen entity has nothing to load.
@@ -131,11 +173,15 @@ final class ConnectionStore {
         loops[id] = Task { [weak self] in
             // GitHub allows 30 searches a minute; several clicks in the settings become one request.
             if connection.kind == .github { try? await Task.sleep(for: .seconds(2)) }
-            var failures = 0, gaps = Gaps(), client: ConnectionClient?
+            var failures = 0, gaps = Gaps(), client: ConnectionClient?, asks = asks
             while !Task.isCancelled {
                 var pause = connection.kind.interval
                 do {
-                    if client == nil { client = try self?.client(connection) }
+                    if client == nil {
+                        defer { asks = false }
+                        client = try await self?.client(connection, asks: asks)
+                        if Task.isCancelled { return }
+                    }
                     guard let current = client else { return }
                     var readings = try await current.read(entities: entities.sorted())
                     if Task.isCancelled { return }
@@ -202,6 +248,8 @@ func describe(_ error: any Error) -> String {
     case let .status(code): String(localized: "The server answers with error \(code).")
     case .certificate: String(localized: "The certificate of the server is not trusted.")
     case .unexpectedAnswer: String(localized: "The answer of the server was not understood.")
+    case .localAddress: String(localized: "The address leads into the home network. The web widget needs permissions.local for that.")
+    case .keychainRefused: String(localized: "Glasdeck was not allowed to read the token in the keychain. Click Test connection under Connections to be asked again.")
     case nil: error.localizedDescription
     }
 }

@@ -365,7 +365,8 @@ struct Blocks: View {
             var on = Path(), off = Path()
             for column in 0..<columns {
                 let value = column >= offset ? shown[shown.startIndex + column - offset] : 0
-                let level = column >= offset ? max(Int((min(max(value / max(maximum, .leastNonzeroMagnitude), 0), 1) * Double(rows)).rounded(.up)), least) : 0
+                let share = value / max(maximum, .leastNonzeroMagnitude)
+                let level = column < offset ? 0 : share.isFinite ? max(Int((min(max(share, 0), 1) * Double(rows)).rounded(.up)), least) : least
                 for row in 0..<rows {
                     let block = CGRect(x: Double(column) * w, y: size.height - Double(row + 1) * h, width: w * 0.8, height: h * 0.8)
                     if row < level { on.addRect(block) } else { off.addRect(block) }

@@ -104,6 +104,10 @@ public enum ConnectionError: Error, Equatable {
     /// The certificate is not trusted; this is its SHA-256.
     case certificate(String)
     case unexpectedAnswer
+    /// A public name leads into the home network.
+    case localAddress
+    /// The user has not let Glasdeck read the token in the keychain.
+    case keychainRefused
 }
 
 /// Fills in the last values of single readings during a short outage.
@@ -298,8 +302,14 @@ public struct ConnectionClient: Sendable {
                 readings.append(Reading(id: "node-\(name)", label: name, value: node.status ?? "?"))
                 continue
             }
-            if let cpu = node.cpu { readings.append(Reading(id: "cpu-\(name)", label: "\(name) CPU", value: "\(Int((cpu * 100).rounded())) %", share: min(cpu, 1), number: cpu * 100, unit: "%")) }
-            if let mem = node.mem, let max = node.maxmem, max > 0 { readings.append(Reading(id: "ram-\(name)", label: "\(name) RAM", value: "\(Int((mem / max * 100).rounded())) %", share: min(mem / max, 1), number: mem / max * 100, unit: "%")) }
+            // The numbers come from outside, and Int stops the app when one does not fit.
+            func percent(_ id: String, _ label: String, _ share: Double) {
+                guard share.isFinite else { return }
+                let share = min(max(share, 0), 1)
+                readings.append(Reading(id: "\(id)-\(name)", label: "\(name) \(label)", value: "\(Int((share * 100).rounded())) %", share: share, number: share * 100, unit: "%"))
+            }
+            if let cpu = node.cpu { percent("cpu", "CPU", cpu) }
+            if let used = node.mem, let all = node.maxmem, all > 0 { percent("ram", "RAM", used / all) }
         }
         for (type, label) in [("qemu", "VM"), ("lxc", "LXC")] {
             let guests = all.filter { $0.type == type && $0.template != 1 }

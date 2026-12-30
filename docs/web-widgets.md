@@ -63,6 +63,7 @@ A widget can have up to 500 files and 20 MB. Links to files outside its folder a
 | `entry` | the page, `index.html` by default |
 | `permissions.values` | values of the Mac the widget may read, see below |
 | `permissions.hosts` | servers `glasdeck.fetch` may reach. Exact names without wildcard, port or path |
+| `permissions.local` | needed if a host has a public name but leads to an address in the home network or on this Mac. Names such as `localhost`, `nas` or `nas.local` and written-out private addresses do not need it |
 | `permissions.links` | allows `glasdeck.open` |
 | `settings` | up to 50 fields for the inspector. `type` is `boolean`, `number`, `text` or `choice` |
 

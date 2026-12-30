@@ -213,7 +213,7 @@ public struct WebFetcher: Sendable {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 30
-        session = URLSession(configuration: configuration, delegate: SameHost(), delegateQueue: nil)
+        session = URLSession(configuration: configuration)
     }
 
     /// Only http and https, and no password in the address.
@@ -223,23 +223,39 @@ public struct WebFetcher: Sendable {
         return url
     }
 
-    public func load(_ url: URL) async throws -> (status: Int, data: Data) {
-        guard Self.url(url.absoluteString) != nil else { throw ConnectionError.badAddress }
+    /// Only to the same host, and never from https to http.
+    public static func mayRedirect(from old: URL?, to new: URL?) -> Bool {
+        guard let old, let new, url(new.absoluteString) != nil else { return false }
+        return old.host()?.lowercased() == new.host()?.lowercased() && !(old.scheme?.lowercased() == "https" && new.scheme?.lowercased() == "http")
+    }
+
+    /// - Parameter allowsLocal: false keeps a public name from leading to this Mac or into the home network.
+    public func load(_ url: URL, allowsLocal: Bool) async throws -> (status: Int, data: Data) {
+        try await load(url, allowsLocal: allowsLocal, lookup: LocalNetwork.resolvesToLocal)
+    }
+
+    /// - Parameter lookup: whether a name leads to a local address; replaced by the tests.
+    func load(_ url: URL, allowsLocal: Bool, lookup: (String) async -> Bool) async throws -> (status: Int, data: Data) {
+        guard Self.url(url.absoluteString) != nil, let host = url.host() else { throw ConnectionError.badAddress }
+        // Keeps the request from being sent. The name could lead elsewhere a moment later, so the answer is checked as well.
+        if !allowsLocal, await lookup(host) { throw ConnectionError.localAddress }
         var request = URLRequest(url: url)
         request.setValue("Glasdeck", forHTTPHeaderField: "User-Agent")
-        let (bytes, response) = try await session.bytes(for: request)
+        let transfer = Transfer()
+        let (bytes, response) = try await session.bytes(for: request, delegate: transfer)
         guard let response = response as? HTTPURLResponse, response.expectedContentLength <= Self.limit else { bytes.task.cancel(); throw ConnectionError.unexpectedAnswer }
         var data = Data()
         for try await byte in bytes {
             data.append(byte)
             if data.count > Self.limit { bytes.task.cancel(); throw ConnectionError.unexpectedAnswer }
         }
+        if !allowsLocal, await transfer.wasLocal() { throw ConnectionError.localAddress }
         return (response.statusCode, data)
     }
 
-    /// The answer, or an error for every status but success.
+    /// The answer, or an error for every status but success. For addresses the user has allowed in full, wherever they lead.
     public func data(_ url: URL) async throws -> Data {
-        let (status, data) = try await load(url)
+        let (status, data) = try await load(url, allowsLocal: true)
         switch status {
         case 200..<300: return data
         case 429: throw ConnectionError.busy
@@ -247,12 +263,27 @@ public struct WebFetcher: Sendable {
         }
     }
 
-    /// The user has allowed one server, so a redirect must not lead to another one.
-    private final class SameHost: NSObject, URLSessionTaskDelegate {
+    private final class Transfer: NSObject, URLSessionTaskDelegate {
+        private let (metrics, report) = AsyncStream.makeStream(of: URLSessionTaskMetrics.self)
+
+        /// Whether one of the connections led to a local address. A proxy is often one and looks up the name itself.
+        func wasLocal() async -> Bool {
+            for await metrics in metrics {
+                return metrics.transactionMetrics.contains { !$0.isProxyConnection && ($0.remoteAddress.map(LocalNetwork.isLocal(address:)) ?? true) }
+            }
+            return true
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+            report.yield(metrics)
+            report.finish()
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) { report.finish() }
+
+        /// The user has allowed one server, so a redirect must not lead to another one.
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? {
-            guard let old = task.originalRequest?.url, let new = request.url, WebFetcher.url(new.absoluteString) != nil, old.host()?.lowercased() == new.host()?.lowercased(),
-                  !(old.scheme?.lowercased() == "https" && new.scheme?.lowercased() == "http") else { return nil }
-            return request
+            WebFetcher.mayRedirect(from: task.originalRequest?.url, to: request.url) ? request : nil
         }
     }
 }

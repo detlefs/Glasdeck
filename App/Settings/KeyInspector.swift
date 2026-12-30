@@ -99,6 +99,7 @@ private struct ActionEditor: View {
             }
             TextField("Address", text: $action.target, prompt: Text(verbatim: "https://example.com/hook"))
             if !action.method.isEmpty { TextField("Body", text: $action.body, axis: .vertical).font(.body.monospaced()) }
+            Text("Address and body are stored in the profile as plain text and are part of every export, so do not enter passwords, tokens or secret addresses. Glasdeck asks once before a new request is sent.").foregroundStyle(.secondary)
         case .homeAssistant:
             ConnectionPicker(store: model.connections, kind: .homeAssistant, id: $action.connection)
             EntityPicker(store: model.connections, connection: action.connection, chosen: Binding(get: { action.target.isEmpty ? [] : [action.target] }, set: { chosen in

@@ -160,7 +160,7 @@ A folder in `~/Library/Application Support/Glasdeck/widgets` with `manifest.json
 ### 3.5 Action Engine (Stream Deck style)
 
 - A key widget binds to an action instance `{ actionId, settings }`; the key shows icon, title and state (toggle/multi-state), all of which the action can update.
-- Built-in actions: open URL/app/file (`NSWorkspace`), hotkey (`CGEvent`, needs the **Accessibility** permission), shell command (explicit confirmation on first run), HTTP request (without credentials), media control, switch page, Home Assistant service call. A key can have a second action on long press. Candidates for later: MQTT publish, multi-action.
+- Built-in actions: open URL/app/file (`NSWorkspace`), hotkey (`CGEvent`, needs the **Accessibility** permission), shell command (explicit confirmation on first run), HTTP request (without credentials, explicit confirmation on first run), media control, switch page, Home Assistant service call. A key can have a second action on long press. Candidates for later: MQTT publish, multi-action.
 - **Shortcut action:** runs `shortcuts run "<name>"`; the editor lists the names from `shortcuts list`.
 - **Key picture** (`src`): `app` = original icon of the entered app (`NSWorkspace.icon(forFile:)`), `sym` = built-in symbol, `img` = uploaded image, rasterized to max. 256 px and stored in the profile. Unknown app icons fall back to the symbol.
 - **Custom actions** in version 1 go through Apple Shortcuts or shell commands. A plugin protocol, possibly compatible with Elgato Stream Deck plugins (WebSocket, as OpenDeck does), is evaluated later.
@@ -196,9 +196,10 @@ Reduced transparency and increased contrast in the system settings are respected
 - Data folder: `~/Library/Application Support/Glasdeck`.
 - `profiles/<display-id>.json` (pages, grid, widget instances), `themes/`, `widgets/`, `connections.json` (without secrets).
 - **Updates never change an existing configuration.** Every stored file has a schema version. New fields are optional and their defaults keep the previous behavior. Before a migration the app saves a backup; files from a newer version are left untouched and reported. Tests load sample profiles of every released version.
-- **Imported profiles** can contain shell commands. Each one has to be confirmed once, with its full text, before it can run.
+- **Imported profiles** can contain shell commands and HTTP requests. Each one has to be confirmed once, with its full text, before it can run; invisible characters are written out. HTTP requests follow redirects only on the same host.
 - **Connections** to third-party systems (Proxmox, Slack, Apple apps, Google, GitHub, Azure DevOps, Claude, Codex, …) are managed in their own section of the settings app and stored per computer, outside the profile, so a shared profile never carries accounts. Several accounts per system are possible; each connection has a name, an on/off switch and a state (setup pending, connected, paused). Version 1 supports Home Assistant, Calendar, Reminders, Music, Spotify, Proxmox, GitHub and Claude. Setup and sign-in per system are designed during development.
-- Secrets (API tokens, passwords) are stored in the macOS Keychain, never in layout files.
+- Secrets (API tokens, passwords) are stored in the macOS Keychain, never in layout files. After a refused access Glasdeck asks again only when the user wants it. Address and body of an HTTP key are part of the profile, and the editor says so.
+- A web widget reaches addresses in the home network only through a local name or with `permissions.local`; the connected address is checked.
 - Web widgets are isolated; the installation shows the hosts, data and actions they ask for.
 - Crash reports are saved locally and only leave the Mac if the user attaches them to an issue.
 - No server and no open port. Access to the settings over the home network is not part of version 1.

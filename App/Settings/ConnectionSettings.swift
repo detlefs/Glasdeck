@@ -17,7 +17,7 @@ struct ConnectionSettings: View {
                         Toggle("Active", isOn: Binding(get: { connection.isOn }, set: { on in
                             var changed = connection
                             changed.isOn = on
-                            store { try model.connections.save(changed, secret: nil) }
+                            store { try model.connections.save(changed) }
                         })).labelsHidden()
                         Button("Edit …") { edited = connection }
                     } label: {
@@ -105,6 +105,7 @@ private struct ConnectionEditor: View {
     @State var connection: Connection
     @State private var secret = ""
     @State private var testing = false
+    @State private var saving = false
     @State private var message: (text: String, ok: Bool)?
     /// Certificate the server has shown and that needs a decision.
     @State private var certificate: String?
@@ -142,18 +143,19 @@ private struct ConnectionEditor: View {
             .formStyle(.grouped)
             HStack {
                 if !isNew {
-                    Button("Delete connection", role: .destructive) { finish { try store.delete(connection.id) } }
+                    Button("Delete connection", role: .destructive) { finish { try await store.delete(connection.id) } }
                 }
                 Button("Test connection", action: test).disabled(testing)
                 if testing { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Save") { finish { try store.save(connection, secret: secret) } }
+                Button("Save") { finish { try await store.save(connection, secret: secret) } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(connection.name.isEmpty || connection.baseURL == nil || (isNew && secret.isEmpty))
             }
             .padding()
         }
+        .disabled(saving)
         .frame(width: 520, height: 440)
         // Trust belongs to the server it was given to.
         .onChange(of: connection.address) { connection.certificate = nil }
@@ -173,7 +175,7 @@ private struct ConnectionEditor: View {
         message = nil
         Task {
             do {
-                _ = try await store.client(connection, secret: secret).read()
+                _ = try await store.client(connection, secret: secret, asks: true).read()
                 message = (String(localized: "The connection works."), true)
             } catch {
                 if case let ConnectionError.certificate(found) = error { certificate = found }
@@ -183,8 +185,12 @@ private struct ConnectionEditor: View {
         }
     }
 
-    private func finish(_ work: () throws -> Void) {
-        do { try work(); dismiss() } catch { message = (error.localizedDescription, false) }
+    private func finish(_ work: @escaping () async throws -> Void) {
+        saving = true
+        Task {
+            do { try await work(); dismiss() } catch { message = (error.localizedDescription, false) }
+            saving = false
+        }
     }
 }
 

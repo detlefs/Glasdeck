@@ -361,6 +361,16 @@
         }
       }
     },
+    "Address and body are stored in the profile as plain text and are part of every export, so do not enter passwords, tokens or secret addresses. Glasdeck asks once before a new request is sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse und Inhalt stehen im Klartext im Profil und in jedem Export. Gib deshalb keine Passwörter, Tokens oder geheimen Adressen ein. Glasdeck fragt einmal, bevor eine neue Anfrage gesendet wird."
+          }
+        }
+      }
+    },
     "Air quality" : {
       "localizations" : {
         "de" : {
@@ -447,6 +457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erlaube die Steuerung in Systemeinstellungen › Datenschutz › Automation."
+          }
+        }
+      }
+    },
+    "Allow this HTTP request?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese HTTP-Anfrage erlauben?"
           }
         }
       }
@@ -1909,6 +1929,16 @@
         }
       }
     },
+    "It can change something on the server or on a device in your home network. Glasdeck asks once for each request." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kann auf dem Server oder auf einem Gerät in deinem Heimnetz etwas ändern. Glasdeck fragt für jede Anfrage einmal."
+          }
+        }
+      }
+    },
     "It runs with your rights. Glasdeck asks once for each command." : {
       "localizations" : {
         "de" : {
@@ -2025,6 +2055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limette"
+          }
+        }
+      }
+    },
+    "Lines: %lld, characters: %lld. Scroll to the end to allow it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen: %1$lld, Zeichen: %2$lld. Zum Erlauben bis zum Ende scrollen."
           }
         }
       }
@@ -2149,6 +2189,16 @@
         }
       }
     },
+    "Glasdeck was not allowed to read the token in the keychain. Click Test connection under Connections to be asked again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glasdeck durfte den Token im Schlüsselbund nicht lesen. Klicke unter Verbindungen auf „Verbindung testen“, um erneut gefragt zu werden."
+          }
+        }
+      }
+    },
     "Made with HTML and JavaScript" : {
       "localizations" : {
         "de" : {
@@ -2165,6 +2215,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "manifest.json ist ungültig: %@"
+          }
+        }
+      }
+    },
+    "May reach devices in your home network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darf Geräte in deinem Heimnetz erreichen"
           }
         }
       }
@@ -4367,6 +4427,16 @@
         }
       }
     },
+    "The address leads into the home network. The web widget needs permissions.local for that." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Adresse führt ins Heimnetz. Dafür braucht das Web-Widget permissions.local."
+          }
+        }
+      }
+    },
     "The answer has no value at this place." : {
       "localizations" : {
         "de" : {
@@ -4593,6 +4663,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Profil stammt von einer neueren Version von Glasdeck. Änderungen werden hier nicht gesichert, die Datei bleibt, wie sie ist."
+          }
+        }
+      }
+    },
+    "The request was not allowed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anfrage wurde nicht erlaubt."
           }
         }
       }
