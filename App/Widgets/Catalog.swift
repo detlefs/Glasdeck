@@ -50,7 +50,7 @@ extension Widget.Kind {
         case .weather: "Now, times of day, rain and air quality"
         case .calendar: "Next events"
         case .reminders: "Open tasks"
-        case .media: "Title and controls"
+        case .media: "Cover, progress and controls"
         case .note: "Free text"
         case .key: "Action like on a Stream Deck"
         case .homeAssistant: "Values and switches"
@@ -128,7 +128,7 @@ extension Widget.Kind {
         }
     }
 
-    var hasLooks: Bool { category == .system && self != .batteries || self == .clock || self == .weather || self == .claudeLimits }
+    var hasLooks: Bool { category == .system && self != .batteries || self == .clock || self == .weather || self == .media || self == .claudeLimits }
 
     var topics: SystemTopics {
         switch self {

@@ -331,6 +331,7 @@ final class AppModel: NSObject, NSWindowDelegate {
         }.merging(sources.filter { $0.kind == .connection && !$0.reading.isEmpty }.compactMap { source in source.connection.map { ($0, [source.reading]) } }) { $0.union($1) }
         values.need(Set(sources), charted: Set(parts.filter { $0.style == .chart }.map(\.source)))
         claude.needed = widgets.reduce(into: []) { $0.formUnion($1.kind == .claudeSessions ? .sessions : $1.kind == .claudeLimits ? .limits : []) }
+        media.isNeeded = widgets.contains { $0.kind == .media }
         weather.cities = Set(widgets.compactMap { $0.kind == .weather ? $0.options.city : nil })
     }
 

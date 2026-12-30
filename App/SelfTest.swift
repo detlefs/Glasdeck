@@ -152,6 +152,20 @@ enum SelfTest {
                     print("shot weather", i)
                     await wait(1)
                 }
+                // Music in every look from the smallest size up, at last without the permission.
+                model.media.simulate(song(), cover: cover)
+                for (i, look) in (Widget.Look.allCases + [.family]).enumerated() {
+                    if i == 3 { model.media.simulate(MediaFeed.State(title: "Clair de Lune", artist: "Claude Debussy", album: "Suite bergamasque", isPlaying: true), cover: nil, needsPermission: true) }
+                    model.edit { profile in
+                        profile.pages[0].widgets = [(0, 0, 22, 17), (22, 0, 13, 6), (22, 6, 8, 5), (30, 6, 8, 8), (38, 0, 10, 14), (48, 0, 16, 9), (48, 9, 11, 8)].map { x, y, w, h in
+                            Widget(.media, Placement(x: x, y: y, w: w, h: h), look: look)
+                        }
+                        profile.pages[0].widgets[5].options.showsBackdrop = true
+                    }
+                    await wait(1)
+                    print("shot media", i)
+                    await wait(1)
+                }
                 model.edit { profile in
                     let kinds: [Widget.Kind] = [.clock, .cpu, .gpu, .memory, .temperature, .processes, .cpu, .disk, .network]
                     profile.pages[0].widgets = kinds.enumerated().map { i, kind in Widget(kind, Placement(x: i == 8 ? 0 : i * 8, y: i == 0 ? 0 : i == 8 ? 8 : 0, w: 8, h: i % 8 == 0 ? 8 : i == 6 ? 14 : 16), look: .console) }
@@ -271,6 +285,7 @@ enum SelfTest {
             await swipe(from: middle, by: 400, lift: false)
             await wait(1.8)
             check("lost finger during a swipe stays on the page", model.page == 0)
+            await mediaChecks(model, check, tap: tap, swipe: { await swipe(from: $0, by: $1) })
             model.go(to: 2)
 
             // One panel is connected, so its own location stands for the chosen one, and a wrong one for a missing panel.
@@ -601,6 +616,36 @@ enum SelfTest {
         model.widget(key, \.options.key.label, default: "").wrappedValue = "Rechner"
         await settle()
         mock = connection.id
+    }
+
+    static func song(shuffled: Bool = false) -> MediaFeed.State {
+        var state = MediaFeed.State(title: "Clair de Lune", artist: "Claude Debussy", album: "Suite bergamasque", isPlaying: true, duration: 312, position: 97)
+        (state.volume, state.isShuffled, state.repeats, state.isFavorite) = (0.5, shuffled, .one, true)
+        return state
+    }
+
+    static var cover: NSImage {
+        NSImage(size: NSSize(width: 600, height: 600), flipped: false) { area in
+            NSGradient(colors: [.systemIndigo, .systemPink, .systemOrange])?.draw(in: area, angle: 60)
+            NSColor.white.withAlphaComponent(0.85).setFill()
+            NSBezierPath(ovalIn: area.insetBy(dx: 190, dy: 190)).fill()
+            return true
+        }
+    }
+
+    /// The music widget with invented music, so that the one of the user is left alone.
+    private static func mediaChecks(_ model: AppModel, _ check: (String, Bool) -> Void, tap: (CGPoint) async -> Void, swipe: (CGPoint, Double) async -> Void) async {
+        let before = model.profile, grid = model.grid
+        defer { model.use(before); model.go(to: 0) }
+        model.media.simulate(song(), cover: cover)
+        model.edit { $0.pages[0].widgets = [Widget(.media, Placement(x: grid.columns / 3, y: 0, w: grid.columns / 3, h: grid.rows), look: .orbit)] }
+        try? await Task.sleep(for: .seconds(1))
+        guard let dial = frames["media dial"], let play = frames["media play"], let shuffle = frames["media shuffle"] else { check("the music widget is shown", false); return }
+        await tap(CGPoint(x: play.midX, y: play.midY))
+        await tap(CGPoint(x: shuffle.midX, y: shuffle.midY))
+        check("play and shuffle react to a tap", !model.media.state.isPlaying && model.media.state.isShuffled == true)
+        await swipe(CGPoint(x: dial.maxX - 10, y: dial.midY), -600)
+        check("a swipe over the music dial turns the page", model.page == 1)
     }
 
     /// Builder and web widgets, among them one that tries to send data out.

@@ -431,6 +431,16 @@
         }
       }
     },
+    "Allow cover" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover erlauben"
+          }
+        }
+      }
+    },
     "Allow the control in System Settings › Privacy › Automation." : {
       "localizations" : {
         "de" : {
@@ -1062,6 +1072,26 @@
         }
       }
     },
+    "Cover as background" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover als Hintergrund"
+          }
+        }
+      }
+    },
+    "Cover, progress and controls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover, Fortschritt und Tasten"
+          }
+        }
+      }
+    },
     "CPU temperature" : {
       "localizations" : {
         "de" : {
@@ -1454,6 +1484,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ordentlich"
+          }
+        }
+      }
+    },
+    "Favorite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
           }
         }
       }
@@ -2440,6 +2480,16 @@
         }
       }
     },
+    "Next channel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Kanal"
+          }
+        }
+      }
+    },
     "Next title" : {
       "localizations" : {
         "de" : {
@@ -3036,6 +3086,16 @@
         }
       }
     },
+    "paused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
     "Peak" : {
       "localizations" : {
         "de" : {
@@ -3146,6 +3206,16 @@
         }
       }
     },
+    "playing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "läuft"
+          }
+        }
+      }
+    },
     "Poor" : {
       "localizations" : {
         "de" : {
@@ -3226,6 +3296,16 @@
         }
       }
     },
+    "Previous channel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriger Kanal"
+          }
+        }
+      }
+    },
     "Previous title" : {
       "localizations" : {
         "de" : {
@@ -3272,6 +3352,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profil geladen. Widerrufen holt das vorherige zurück."
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortschritt"
           }
         }
       }
@@ -3493,6 +3583,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wert entfernen"
+          }
+        }
+      }
+    },
+    "Repeat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen"
+          }
+        }
+      }
+    },
+    "Repeat one title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen Titel wiederholen"
           }
         }
       }
@@ -3907,12 +4017,22 @@
         }
       }
     },
-    "Shows what plays in Music or Spotify. macOS asks for the permission at the first command." : {
+    "Shows what plays in Music, Spotify or Radio Paradise. Cover, progress and volume need the permission of macOS to control the player. Larger widgets show more controls." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt, was in Musik oder Spotify läuft. macOS fragt beim ersten Befehl nach der Berechtigung."
+            "value" : "Zeigt, was in Musik, Spotify oder Radio Paradise läuft. Cover, Fortschritt und Lautstärke brauchen die Erlaubnis von macOS, den Player zu steuern. Größere Widgets zeigen mehr Tasten."
+          }
+        }
+      }
+    },
+    "Shuffle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe"
           }
         }
       }
@@ -4743,16 +4863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel"
-          }
-        }
-      }
-    },
-    "Title and controls" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titel und Steuerung"
           }
         }
       }

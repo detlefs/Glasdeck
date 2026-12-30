@@ -12,8 +12,8 @@ struct WidgetInspector: View {
             Form {
                 Section {
                     TextField("Title", text: bind(\.title, ""), prompt: Text(verbatim: widget.kind.name))
-                    // Keys and media have no title line.
-                    if widget.kind != .key, widget.kind != .media {
+                    // Keys have no title line, media only in the Console look.
+                    if widget.kind != .key, widget.kind != .media || widget.look == .console {
                         // These show a title only if the user has entered one.
                         let needsText = widget.kind == .note || widget.kind == .web || widget.kind == .clock && widget.look != .console
                         Toggle("Show title", isOn: bind(\.showsTitle, true)).disabled(needsText && widget.title.isEmpty)
@@ -119,7 +119,10 @@ struct WidgetInspector: View {
                 ListPicker(all: model.calendar.lists[.reminder] ?? [], chosen: bind(\.options.lists, []))
             }
         case .media:
-            Section("Options") { Text("Shows what plays in Music or Spotify. macOS asks for the permission at the first command.").foregroundStyle(.secondary) }
+            Section("Options") {
+                Toggle("Cover as background", isOn: bind(\.options.showsBackdrop, false))
+                Text("Shows what plays in Music, Spotify or Radio Paradise. Cover, progress and volume need the permission of macOS to control the player. Larger widgets show more controls.").foregroundStyle(.secondary)
+            }
         case .claudeSessions:
             Section("Options") { Text("Shows the sessions of Claude Code on this Mac. No token is needed.").foregroundStyle(.secondary) }
         case .claudeLimits:

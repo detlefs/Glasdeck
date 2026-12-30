@@ -212,6 +212,8 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         public var warning = 90.0
         /// Batteries: bars instead of numbers.
         public var showsBars = false
+        /// Music: blurred cover behind the content.
+        public var showsBackdrop = false
         /// Weather
         public var city: City?
         /// Own name of the place; empty shows `City.shortName`.
@@ -425,6 +427,7 @@ extension Widget.Options {
         try c.read(.volume, into: &volume)
         try c.read(.warning, into: &warning)
         try c.read(.showsBars, into: &showsBars)
+        try c.read(.showsBackdrop, into: &showsBackdrop)
         try c.read(.city, into: &city)
         try c.read(.cityName, into: &cityName)
         try c.read(.text, into: &text)

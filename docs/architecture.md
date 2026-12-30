@@ -181,7 +181,7 @@ The theme is part of the profile and can be exported on its own (`format: glasde
 
 Reduced transparency and increased contrast in the system settings are respected.
 
-**Looks:** system widgets, clock and weather offer three looks per placement, modelled on Dashledge (MIT): *Family* (solid hero panel + charts),
+**Looks:** system widgets, clock, weather and music offer three looks per placement, modelled on Dashledge (MIT): *Family* (solid hero panel + charts),
 *Orbit* (clock-face charts, now at 12 o'clock), *Console* (monospace telemetry). A widget instance stores `look`, `rate` (redraw interval),
 `accent` and `tint`; `null` means "from the theme".
 

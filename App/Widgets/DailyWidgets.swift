@@ -103,39 +103,6 @@ struct RemindersWidget: View {
     }
 }
 
-struct MediaWidget: View {
-    let title: String, feed: MediaFeed
-    @Environment(\.metrics) private var m
-    @Environment(\.style) private var style
-
-    var body: some View {
-        HStack(spacing: m.unit * 0.2) {
-            if m.w > 3, let icon = feed.icon {
-                Image(nsImage: icon).resizable().scaledToFit().frame(maxWidth: m.unit * 1.5)
-            }
-            VStack(alignment: .leading, spacing: m.unit * 0.05) {
-                Text(verbatim: feed.title.isEmpty ? title : feed.title).font(.system(size: m.text * 1.5, weight: .bold))
-                Text(verbatim: feed.isRefused ? String(localized: "Allow the control in System Settings › Privacy › Automation.") : feed.title.isEmpty ? String(localized: "Nothing is playing") : feed.artist)
-                    .foregroundStyle(style.muted).lineLimit(feed.isRefused ? 2 : 1)
-                Spacer(minLength: 0)
-                HStack(spacing: m.unit * 0.12) {
-                    button("backward.fill", "Previous title", .previous)
-                    button(feed.isPlaying ? "pause.fill" : "play.fill", feed.isPlaying ? "Pause" : "Play", .playPause)
-                    button("forward.fill", "Next title", .next)
-                }
-                .buttonStyle(TouchButtonStyle())
-            }
-        }
-    }
-
-    private func button(_ symbol: String, _ label: LocalizedStringKey, _ command: MediaFeed.Command) -> some View {
-        Button { Task { await feed.send(command) } } label: {
-            Image(systemName: symbol).font(.system(size: m.unit * 0.24)).frame(maxWidth: .infinity, minHeight: m.unit * 0.55)
-        }
-        .accessibilityLabel(label)
-    }
-}
-
 extension GitHubEntry {
     var name: String {
         switch self {

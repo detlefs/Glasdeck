@@ -35,7 +35,7 @@ struct WidgetView: View {
         case .batteries: BatteriesWidget(widget: widget, title: title, batteries: model.system.data.sample.batteries)
         case .calendar: CalendarWidget(widget: widget, title: title, feed: model.calendar)
         case .reminders: RemindersWidget(widget: widget, title: title, feed: model.calendar)
-        case .media: MediaWidget(title: title, feed: model.media)
+        case .media: MediaWidget(widget: widget, title: title, feed: model.media)
         case .key: KeyWidget(widget: widget, model: model)
         case .claudeSessions: ClaudeSessionsWidget(title: title, feed: model.claude)
         case .claudeLimits: ClaudeLimitsWidget(widget: widget, title: title, feed: model.claude)

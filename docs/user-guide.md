@@ -53,7 +53,7 @@ Click a widget in the library to add it, or drag it onto the preview. The previe
 | ⎋ | deselect |
 | ⌘Z, ⇧⌘Z | undo, redo |
 
-Every widget has a title that you can change or hide, an accent color and a surface tint. System widgets, clock, weather and Claude Limits come in the looks Family, Orbit and Console.
+Every widget has a title that you can change or hide, an accent color and a surface tint. System widgets, clock, weather, music and Claude Limits come in the looks Family, Orbit and Console.
 
 | Widget | Shows | Notes |
 |---|---|---|
@@ -63,7 +63,7 @@ Every widget has a title that you can change or hide, an accent color and a surf
 | Clock | time, date, seconds | |
 | Weather | now, lowest and highest temperature of the day, forecast for 9, 11, 13 … 21 o'clock with the chance of rain, air quality, wind, humidity, UV index | from Open-Meteo; the name of the place can be changed; the smallest size shows only the temperature, larger ones add values as they fit; times are those of the place, the chance of rain is the highest of the next 24 hours |
 | Calendar, Reminders | next events, open tasks | tap the circle of a reminder to complete it |
-| Music | what plays in Music or Spotify | other players are not possible, macOS does not allow it |
+| Music | cover, title, progress and volume of Music or Spotify, or what plays in the Radio Paradise app, with buttons for play, next, previous, shuffle, repeat and favorite (Music only) | Cover, progress and volume need the permission to control the player: tap "Allow cover" in the widget. Before that, only the title is shown. The volume is the one of the player and is only displayed. Radio Paradise needs the permission for Accessibility instead; previous and next change the channel there. Smaller widgets leave out some of it. The cover can also fill the background. Other players are not possible, macOS does not allow it |
 | Note | your text | |
 | Key | an action | see [Keys](#keys) |
 | Home Assistant, Proxmox, GitHub, Claude API | values of a connection | see [Connections](#connections) |
@@ -160,7 +160,7 @@ macOS asks only when a feature needs one.
 | Permission | Needed for |
 |---|---|
 | Input Monitoring | reading the touch panel |
-| Accessibility | pressing hotkeys |
+| Accessibility | pressing hotkeys, showing and controlling Radio Paradise |
 | Calendars, Reminders | the widgets of the same name |
 | Automation | controlling Music and Spotify |
 | Local network | Home Assistant, Proxmox and other devices at home |
