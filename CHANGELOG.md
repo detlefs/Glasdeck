@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 - Music widget: cover, album, progress, volume display, and buttons for shuffle, repeat and favorite, in the looks Family, Orbit and Console; the cover can fill the background
 - Music widget: shows and controls the Radio Paradise app
 - Fixed: the music widget showed "Nothing is playing" if the music was already running when Glasdeck started

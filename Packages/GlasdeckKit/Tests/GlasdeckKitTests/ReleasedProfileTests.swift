@@ -56,6 +56,14 @@ struct ReleasedProfileTests {
         #expect(lost(sample, in: saved) == [])
     }
 
+    /// 0.2.0 added a field to the options without a new format version.
+    @Test func readsBackdropOfVersion8() throws {
+        let sample = Data(#"{"format": "glasdeck.profile", "version": 8, "pages": [{"name": "Music", "widgets": [{"kind": "media", "place": {"x": 0, "y": 0, "w": 5, "h": 2}, "look": "orbit", "options": {"showsBackdrop": true}}]}]}"#.utf8)
+        let widget = try #require(try ProfileFile.decode(ProfileFile.encode(ProfileFile.decode(sample))).pages[0].widgets.first)
+        #expect(widget.look == .orbit && widget.options.showsBackdrop)
+        #expect(try ProfileFile.decode(Self.version8).pages[0].widgets.allSatisfy { !$0.options.showsBackdrop })
+    }
+
     /// Paths of the values that are different or missing.
     private func lost(_ old: Any, in new: Any?, at path: String = "") -> [String] {
         if let old = old as? [String: Any] {
