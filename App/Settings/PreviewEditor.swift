@@ -2,6 +2,7 @@ import GlasdeckKit
 import SwiftUI
 
 /// The current page as on the display, with handles to arrange the widgets.
+/// Other sections show it too; there a click on a widget leads to its settings.
 struct PreviewEditor: View {
     let model: AppModel
     @Binding var selection: UUID?
@@ -11,6 +12,8 @@ struct PreviewEditor: View {
     /// Place at the start of a drag.
     @State private var start: Placement?
     @FocusState private var focused: Bool
+
+    private var editing: Bool { model.settingsSection == .widgets }
 
     private struct Item: Identifiable {
         let widget: Widget
@@ -33,7 +36,7 @@ struct PreviewEditor: View {
                 .dashboardStyle(model.profile.theme)
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
-                .allowsHitTesting(testing)
+                .allowsHitTesting(testing || !editing)
                 .accessibilityHidden(!testing)
 
                 if !testing { overlay(page, grid: grid, scale: scale) }
@@ -50,14 +53,16 @@ struct PreviewEditor: View {
         return ZStack(alignment: .topLeading) {
             Color.clear.contentShape(.rect)
                 .onTapGesture { selection = nil; focused = true }
+                // The page dots below stay usable in the other sections.
+                .allowsHitTesting(editing)
             ForEach(items) { item in
-                let card = grid.card(item.place), selected = item.id == selection
+                let card = grid.card(item.place), selected = editing && item.id == selection
                 let frame = CGRect(x: card.minX * scale, y: card.minY * scale, width: card.width * scale, height: card.height * scale)
                 RoundedRectangle(cornerRadius: grid.unit * model.profile.theme.radius * scale)
                     .strokeBorder(Color.accentColor, lineWidth: selected ? 3 : 0)
                     .contentShape(.rect)
                     .gesture(drag(item, items, grid: grid, scale: scale) { start, dx, dy in Placement(x: start.x + dx, y: start.y + dy, w: start.w, h: start.h) })
-                    .simultaneousGesture(TapGesture().onEnded { selection = item.id; focused = true })
+                    .simultaneousGesture(TapGesture().onEnded { select(item.id) })
                     .overlay { if selected { handles(item, items, grid: grid, scale: scale) } }
                     .frame(width: frame.width, height: frame.height)
                     .probe("edit-\(item.id)")
@@ -65,11 +70,11 @@ struct PreviewEditor: View {
                     .accessibilityElement()
                     .accessibilityLabel(Text("\(item.widget.displayTitle), column \(item.place.x + 1), row \(item.place.y + 1)"))
                     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-                    .accessibilityAction { selection = item.id }
+                    .accessibilityAction { select(item.id) }
             }
         }
         .coordinateSpace(.named("preview"))
-        .focusable(true)
+        .focusable(editing)
         .focusEffectDisabled()
         .focused($focused)
         .onKeyPress(phases: [.down, .repeat]) { press in key(press, items, grid: grid) }
@@ -79,6 +84,12 @@ struct PreviewEditor: View {
             selection = model.addWidget(kind, at: cell) ?? selection
             return true
         }
+    }
+
+    private func select(_ id: UUID) {
+        model.settingsSection = .widgets
+        selection = id
+        focused = true
     }
 
     private func handles(_ item: Item, _ items: [Item], grid: CellGrid, scale: Double) -> some View {
@@ -112,8 +123,7 @@ struct PreviewEditor: View {
                 let start = start ?? item.place
                 if self.start == nil {
                     self.start = start
-                    selection = item.id
-                    focused = true
+                    select(item.id)
                 }
                 let dx = Int((value.translation.width / scale / grid.cellWidth).rounded()), dy = Int((value.translation.height / scale / grid.cellHeight).rounded())
                 move(item, to: grid.clamp(target(start, dx, dy)), items, key: "drag \(value.startLocation)")

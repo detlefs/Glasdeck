@@ -477,6 +477,13 @@ enum SelfTest {
         }
         model.go(to: edited)
         try? await Task.sleep(for: .seconds(1))
+        for section in [SettingsView.Section.style, .navigation] {
+            model.settingsSection = section
+            try? await Task.sleep(for: .milliseconds(300))
+            frames["resize-\(clock)"] = nil
+            await click("edit-\(clock)")
+            check("a click on a widget under \(section) leads to its settings", model.settingsSection == .widgets && frames["resize-\(clock)"] != nil)
+        }
         // The next check types into the title of a widget.
         await click("edit-\(clock)")
     }

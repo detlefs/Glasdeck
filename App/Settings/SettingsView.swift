@@ -35,7 +35,7 @@ struct SettingsView: View {
     private var editor: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                PreviewEditor(model: model, selection: $selection, testing: testing || model.settingsSection != .widgets)
+                PreviewEditor(model: model, selection: $selection, testing: testing)
                     .frame(height: previewHeight(geometry.size))
                     .padding([.horizontal, .top], 16)
                 let grid = model.grid

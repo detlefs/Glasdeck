@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 - Fixed: the settings opened with "Glasdeck" as title and an untranslated page number instead of the name of the page
 - Fixed: the icon of Safari on a key had the arrow of a link
+- Fixed: a click on a widget in the preview under "Style and color" or "Navigation bar" selected nothing and pressed keys; it now opens the settings of the widget
 
 ## [0.1.0] - 2026-12-29
 

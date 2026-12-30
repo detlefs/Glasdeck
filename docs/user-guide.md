@@ -43,7 +43,7 @@ Add a page with **+** in the toolbar. Click an empty spot of the preview to see 
 
 ## Widgets
 
-Click a widget in the library to add it, or drag it onto the preview. The preview is the page as shown on the display. **Test** in the toolbar makes it behave like the display.
+Click a widget in the library to add it, or drag it onto the preview. The preview is the page as shown on the display. In the sections **Style and color** and **Navigation bar**, a click on a widget leads back to its settings. **Test** in the toolbar makes it behave like the display.
 
 | Key | Effect |
 |---|---|
