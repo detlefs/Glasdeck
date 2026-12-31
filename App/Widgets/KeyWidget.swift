@@ -28,7 +28,7 @@ struct KeyWidget: View {
         }
         .buttonStyle(KeyStyle { held = false })
         .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.6, maximumDistance: 20).onEnded { _ in runHeld() },
+            LongPressGesture(minimumDuration: 0.6, maximumDistance: 20).onEnded { _ in held = true; runHeld() },
             isEnabled: key.heldAction.kind != .none
         )
         .accessibilityActions {
@@ -38,7 +38,6 @@ struct KeyWidget: View {
     }
 
     private func runHeld() {
-        held = true
         model.actions.run(widget.options.key.heldAction, for: widget.id)
     }
 
@@ -54,14 +53,15 @@ struct KeyWidget: View {
 }
 
 private struct KeyStyle: ButtonStyle {
-    let onPress: () -> Void
+    /// Comes after the action of the button. The press itself is reported only after a long press has been recognized.
+    let onRelease: () -> Void
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.9 : 1)
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(.snappy(duration: 0.12), value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { _, pressed in if pressed { onPress() } }
+            .onChange(of: configuration.isPressed) { _, pressed in if !pressed { onRelease() } }
     }
 }
 

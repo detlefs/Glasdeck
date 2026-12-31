@@ -538,6 +538,17 @@ enum SelfTest {
         await tap(keyCenter)
         check("a tap still runs the first action", model.page == 0)
         model.go(to: page)
+        // The key stays on the screen, as it does when the second action opens a website.
+        second.page = model.profile.pages[page].id
+        model.widget(key, \.options.key.heldAction, default: Action()).wrappedValue = second
+        await settle()
+        await hold(keyCenter)
+        check("lifting the finger after holding does not run the first action", model.page == page)
+        model.go(to: page)
+        await settle()
+        await tap(keyCenter)
+        check("the next tap runs the first action again", model.page == 0)
+        model.go(to: page)
         set { $0.kind = .url; $0.target = "file:///System/Applications/Calculator.app" }
         model.actions.run(model.profile.pages[page].widgets[0].options.key.action, for: key)
         await settle()

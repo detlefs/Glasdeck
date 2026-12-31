@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 - Fixed: Glasdeck stood still while macOS asked for access to the keychain, and asked again after a refusal
 - Fixed: crashes caused by extreme numbers from a server
 
+- Fixed: holding a key with two actions also ran the first action when the finger was lifted, for example with two websites
 ## [0.2.0] - 2026-12-30
 
 - Music widget: cover, album, progress, volume display, and buttons for shuffle, repeat and favorite, in the looks Family, Orbit and Console; the cover can fill the background
