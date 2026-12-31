@@ -570,6 +570,32 @@ enum SelfTest {
         long.scroll.documentView?.scroll(NSPoint(x: 0, y: 100_000))
         check("a long text can be allowed only after its end was shown", !wasEnabled && long.allow.isEnabled)
 
+        // A file link is refused, so the browser stays closed, but the tap has to arrive.
+        let hub = Connection(kind: .github, name: "Self-test")
+        if let github = model.addWidget(.github) {
+            model.widget(github, \.options.connection, default: nil).wrappedValue = hub.id
+            model.connections.simulate([Reading(id: "reviews", label: "reviews", value: "3", link: URL(string: "file:///nothing"))], for: hub)
+            await settle()
+            // The first row, below the title line.
+            func tapFirstRow() async {
+                guard let place = model.profile.pages[model.page].widgets.last?.place else { return }
+                let card = model.grid.card(place)
+                await tap(CGPoint(x: card.midX, y: card.minY + model.grid.unit * 0.6))
+            }
+            func isOpened() -> Bool { if case .failed = model.actions.results[github] { true } else { false } }
+            await tapFirstRow()
+            check("tap on a GitHub entry opens its link", isOpened())
+            // The entry with 0 has no link here, so the tap only counts once the next entry has moved up.
+            model.connections.simulate([Reading(id: "reviews", label: "reviews", value: "0", number: 0), Reading(id: "pulls", label: "pulls", value: "2", link: URL(string: "file:///nothing"), number: 2)], for: hub)
+            try? await Task.sleep(for: .seconds(4))
+            await tapFirstRow()
+            check("a GitHub entry with 0 is shown by default", !isOpened())
+            model.widget(github, \.options.hidesZeros, default: false).wrappedValue = true
+            await settle()
+            await tapFirstRow()
+            check("a GitHub entry with 0 can be hidden", isOpened())
+            model.deleteWidget(github)
+        } else { check("GitHub widget added", false) }
         guard let server = ProcessInfo.processInfo.environment["GLASDECK_MOCK"] else { print("info no mock server"); return }
         var connection = Connection(kind: .homeAssistant, name: "Self-test")
         connection.address = server
@@ -629,20 +655,6 @@ enum SelfTest {
         await settle()
         let answer = try? await URLSession.shared.data(from: URL(string: server + "/hook")!).0
         check("the HTTP action sends its body", answer.map { String(decoding: $0, as: UTF8.self) } == "\"hello\"")
-        // A file link is refused, so the browser stays closed, but the tap has to arrive.
-        let hub = Connection(kind: .github, name: "Self-test")
-        if let github = model.addWidget(.github) {
-            model.widget(github, \.options.connection, default: nil).wrappedValue = hub.id
-            model.connections.simulate([Reading(id: "reviews", label: "reviews", value: "3", link: URL(string: "file:///nothing"))], for: hub)
-            await settle()
-            // The first row, below the title line.
-            if let place = model.profile.pages[model.page].widgets.last?.place {
-                let card = model.grid.card(place)
-                await tap(CGPoint(x: card.midX, y: card.minY + model.grid.unit * 0.6))
-            }
-            check("tap on a GitHub entry opens its link", { if case .failed = model.actions.results[github] { true } else { false } }())
-            model.deleteWidget(github)
-        } else { check("GitHub widget added", false) }
         await ownWidgetChecks(model, check, server: server, connection: connection.id, tap: tap)
         for kind in [Widget.Kind.calendar, .reminders, .media, .note] { model.addWidget(kind) }
         if let note = model.profile.pages[page].widgets.last?.id { model.widget(note, \.options.text, default: "").wrappedValue = "Mülltonne rausstellen" }

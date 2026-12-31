@@ -4,14 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+- GitHub widget: entries with 0 can be hidden
 - Glasdeck asks once before a key sends a new HTTP request, also for keys you already have. These requests follow redirects only on the same server
 - The question before a new shell command shows its length and invisible characters, and it can be allowed after scrolling to the end
 - Web widgets need the new permission `permissions.local` if a public host name leads into the home network
 - The settings point out that address and body of an HTTP key are part of the profile
 - Fixed: Glasdeck stood still while macOS asked for access to the keychain, and asked again after a refusal
 - Fixed: crashes caused by extreme numbers from a server
-
 - Fixed: holding a key with two actions also ran the first action when the finger was lifted, for example with two websites
+
 ## [0.2.0] - 2026-12-30
 
 - Music widget: cover, album, progress, volume display, and buttons for shuffle, repeat and favorite, in the looks Family, Orbit and Console; the cover can fill the background

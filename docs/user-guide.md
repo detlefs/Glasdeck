@@ -133,7 +133,7 @@ Address: for example `https://pve.example.lan:8006`. Create an API token under D
 
 ### GitHub
 
-Create a fine-grained token with read access to pull requests and issues. The widget counts open pull requests and issues. By default it shows review requests, your pull requests and issues assigned to you. In its settings you can also choose your pull requests with failed checks, requested changes or an approval, pull requests from others in your repositories, and all issues in your repositories. It counts only what the token may see. Tap a row to open the list in the browser.
+Create a fine-grained token with read access to pull requests and issues. The widget counts open pull requests and issues. By default it shows review requests, your pull requests and issues assigned to you. In its settings you can also choose your pull requests with failed checks, requested changes or an approval, pull requests from others in your repositories, and all issues in your repositories. **Hide entries with 0** leaves out rows without hits. It counts only what the token may see. Tap a row to open the list in the browser.
 
 ### Claude
 

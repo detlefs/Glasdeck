@@ -134,7 +134,10 @@ struct WidgetInspector: View {
                 if let kind = widget.kind.connection { ConnectionPicker(store: model.connections, kind: kind, id: bind(\.options.connection, nil)) }
                 if widget.kind == .homeAssistant { EntityPicker(store: model.connections, connection: widget.options.connection, chosen: bind(\.options.entities, []), names: bind(\.options.names, [:])) }
                 if widget.kind == .githubCalendar { Text("Wider widgets show more weeks. GitHub leaves out private repositories unless private contributions are turned on in your GitHub profile.").foregroundStyle(.secondary) }
-                if widget.kind == .github { GitHubPicker(chosen: bind(\.options.entities, []), rows: rowCount(model.grid.metrics(widget.place, title: widget.showsTitle))) }
+                if widget.kind == .github {
+                    GitHubPicker(chosen: bind(\.options.entities, []), rows: rowCount(model.grid.metrics(widget.place, title: widget.showsTitle)))
+                    Toggle("Hide entries with 0", isOn: bind(\.options.hidesZeros, false))
+                }
             }
         }
     }

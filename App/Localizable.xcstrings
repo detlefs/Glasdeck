@@ -1818,6 +1818,16 @@
         }
       }
     },
+    "Hide entries with 0" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge mit 0 ausblenden"
+          }
+        }
+      }
+    },
     "Holding the page dots on the dashboard opens this window." : {
       "localizations" : {
         "de" : {

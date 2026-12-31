@@ -64,6 +64,13 @@ struct ReleasedProfileTests {
         #expect(try ProfileFile.decode(Self.version8).pages[0].widgets.allSatisfy { !$0.options.showsBackdrop })
     }
 
+    /// Added after 0.2.0, also without a new format version.
+    @Test func readsHiddenZerosOfVersion8() throws {
+        let sample = Data(#"{"format": "glasdeck.profile", "version": 8, "pages": [{"name": "Work", "widgets": [{"kind": "github", "place": {"x": 0, "y": 0, "w": 5, "h": 2}, "options": {"hidesZeros": true}}]}]}"#.utf8)
+        #expect(try ProfileFile.decode(ProfileFile.encode(ProfileFile.decode(sample))).pages[0].widgets[0].options.hidesZeros)
+        #expect(try ProfileFile.decode(Self.version8).pages[0].widgets.allSatisfy { !$0.options.hidesZeros })
+    }
+
     /// Paths of the values that are different or missing.
     private func lost(_ old: Any, in new: Any?, at path: String = "") -> [String] {
         if let old = old as? [String: Any] {

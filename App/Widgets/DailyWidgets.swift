@@ -162,6 +162,7 @@ struct ConnectionWidget: View {
         case .homeAssistant: widget.options.entities.compactMap { id in readings.first { $0.id == id } }
         // An entry that was just chosen has no value yet.
         case .github: GitHubEntry.chosen(widget.options.entities).map { entry in readings.first { $0.id == entry.rawValue } ?? Reading(id: entry.rawValue, label: entry.rawValue, value: "…") }
+            .filter { !widget.options.hidesZeros || $0.number != 0 }
         default: readings
         }
     }
@@ -180,7 +181,7 @@ struct ConnectionWidget: View {
         VStack(alignment: .leading, spacing: m.gap) {
             Header(title: title, symbol: symbol)
             if readings.isEmpty {
-                Empty(text: widget.kind == .homeAssistant ? "Choose entities in the settings." : "No values")
+                Empty(text: widget.kind == .homeAssistant ? "Choose entities in the settings." : widget.kind == .github ? "Nothing to do" : "No values")
             } else {
                 ForEach(readings.prefix(rowCount(m))) { reading in
                     if let isOn = reading.isOn {

@@ -225,6 +225,8 @@ public struct Widget: Codable, Equatable, Sendable, Identifiable {
         /// Widgets of third-party systems: the connection, and what to show from it.
         public var connection: UUID?
         public var entities: [String] = []
+        /// GitHub: leaves out entries without hits.
+        public var hidesZeros = false
         /// Own names by entity ID; without one, the name from Home Assistant is shown.
         public var names: [String: String] = [:]
         /// Key
@@ -428,6 +430,7 @@ extension Widget.Options {
         try c.read(.warning, into: &warning)
         try c.read(.showsBars, into: &showsBars)
         try c.read(.showsBackdrop, into: &showsBackdrop)
+        try c.read(.hidesZeros, into: &hidesZeros)
         try c.read(.city, into: &city)
         try c.read(.cityName, into: &cityName)
         try c.read(.text, into: &text)
